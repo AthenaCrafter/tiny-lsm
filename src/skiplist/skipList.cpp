@@ -8,45 +8,41 @@
 
 namespace tiny_lsm {
 
-// ************************ SkipListIterator ************************
+// ++ 先移动，后返回
 BaseIterator &SkipListIterator::operator++() {
-  // TODO: Lab1.2 任务：实现SkipListIterator的++操作符
+  if(current) {
+    current = current->forward_[0];
+  }
   return *this;
 }
 
+// 迭代器相同：是否指向同一个对象，内容相同也不行，必须是地址相同
+// 对象相同：比较对象的值是否相同
 bool SkipListIterator::operator==(const BaseIterator &other) const {
-  // TODO: Lab1.2 任务：实现SkipListIterator的==操作符
-  return true;
+  const SkipListIterator* node = static_cast<const SkipListIterator*>(&other);
+  return current == node->current;
 }
-
 bool SkipListIterator::operator!=(const BaseIterator &other) const {
-  // TODO: Lab1.2 任务：实现SkipListIterator的!=操作符
-  return true;
+  const SkipListIterator* node = static_cast<const SkipListIterator*>(&other);
+  return current != node->current;
 }
 
 SkipListIterator::value_type SkipListIterator::operator*() const {
-  // TODO: Lab1.2 任务：实现SkipListIterator的*操作符
-  return {"", ""};
+  return {current->key_, current->value_};
 }
 
-IteratorType SkipListIterator::get_type() const {
-  // TODO: Lab1.2 任务：实现SkipListIterator的get_type
-  // ? 主要是为了熟悉基类的定义和继承关系
-  return IteratorType::Undefined;
-}
+IteratorType SkipListIterator::get_type() const { return IteratorType::SkipListIterator; }
 
-bool SkipListIterator::is_valid() const {
-  return current && !current->key_.empty();
-}
+bool SkipListIterator::is_valid() const { return current && !current->key_.empty(); }
 bool SkipListIterator::is_end() const { return current == nullptr; }
 
 std::string SkipListIterator::get_key() const { return current->key_; }
 std::string SkipListIterator::get_value() const { return current->value_; }
 uint64_t SkipListIterator::get_tranc_id() const { return current->tranc_id_; }
 
-// ************************ SkipList ************************
-// 构造函数
+
 SkipList::SkipList(int max_lvl) : max_level(max_lvl), current_level(1) {
+  spdlog::trace("begin init construct");
   head = std::make_shared<SkipListNode>("", "", max_level, 0);
   dis_01 = std::uniform_int_distribution<>(0, 1);
   dis_level = std::uniform_int_distribution<>(0, (1 << max_lvl) - 1);
@@ -54,44 +50,147 @@ SkipList::SkipList(int max_lvl) : max_level(max_lvl), current_level(1) {
 }
 
 int SkipList::random_level() {
-  // ? 通过"抛硬币"的方式随机生成层数：
-  // ? - 每次有50%的概率增加一层
-  // ? - 确保层数分布为：第1层100%，第2层50%，第3层25%，以此类推
-  // ? - 层数范围限制在[1, max_level]之间，避免浪费内存
-  // TODO: Lab1.1 任务：插入时随机为这一次操作确定其最高连接的链表层数
-  return 0;
+  int level = 0, num = dis_level(gen);
+  while(num && (num & 1)) {
+    num >>= 1;
+    level++;
+  }
+  return level == max_level? level-1 : level;
 }
 
-// 插入或更新键值对
-void SkipList::put(const std::string &key, const std::string &value,
-                   uint64_t tranc_id) {
+void SkipList::put(const std::string &key, const std::string &value, uint64_t tranc_id) {
   spdlog::trace("SkipList--put({}, {}, {})", key, value, tranc_id);
 
-  // TODO: Lab1.1  任务：实现插入或更新键值对
-  // ? Hint: 你需要保证不同`Level`的步长从底层到高层逐渐增加
-  // ? 你可能需要使用到`random_level`函数以确定层数, 其注释中为你提供一种思路
-  // ? tranc_id 为事务id, 现在你不需要关注它, 直接将其传递到 SkipListNode 的构造函数中即可
+  std::shared_ptr<SkipListNode> node = nullptr, pre, cur, last = head;
+  int target_level = random_level();
+
+  // you don't know whether the key exists, use update_path to record node whose pointer would be new node
+  std::vector<std::shared_ptr<SkipListNode>> update_path(max_level); // reserve max_level
+
+  for(int i = current_level-1; i >= 0; --i) {
+    pre = last;
+    cur = last->forward_[i];
+
+    while(cur && key > cur->key_) {
+      pre = cur;
+      cur = cur->forward_[i];
+    }
+
+    if(cur && key == cur->key_) {
+      size_bytes = size_bytes - cur->value_.length() + value.length();
+      node = cur;
+      node->value_ = value;
+      node->tranc_id_ = tranc_id;
+      break;
+    }
+    
+    last = pre;
+    update_path[i] = pre;
+  }
+
+  // not exist
+  if(!node) {
+    node = std::make_shared<SkipListNode>(key, value, target_level+1, tranc_id);
+
+    // target level more than current level
+    if(target_level >= current_level) {
+      for(int i = target_level; i >= current_level; --i) {
+        update_path[i] = head;
+      }
+      current_level = target_level + 1;
+    }
+
+    // insert point field
+    for(int i = target_level; i >= 0; --i) {
+      pre = update_path[i];
+      cur = pre->forward_[i];
+
+      pre->forward_[i] = node;
+      node->backward_[i] = pre; // skiplistnode构造函数backward_未初始化，数组访问越界
+      if(cur) {
+        cur->backward_[i] = node;
+        node->forward_[i] = cur;
+      }
+    }
+    size_bytes += key.length() + value.length() + sizeof(uint64_t);
+  }
 }
-
-// 查找键值对
 SkipListIterator SkipList::get(const std::string &key, uint64_t tranc_id) {
-  // spdlog::trace("SkipList--get({}) called", key);
-  // ? 你可以参照上面的注释完成日志输出以便于调试
-  // ? 日志为输出到你执行二进制所在目录下的log文件夹
+  spdlog::trace("SkipList--get({})", key);
 
-  // TODO: Lab1.1 任务：实现查找键值对,
-  // TODO: 并且你后续需要额外实现SkipListIterator中的TODO部分(Lab1.2)
+  std::shared_ptr<SkipListNode> last = head, pre, cur;
+  for(int i = current_level-1; i >= 0; --i) {
+    pre = last;
+    cur = last->forward_[i];
+    while(cur && key > cur->key_) {
+      pre = cur;
+      cur = cur->forward_[i];
+    }
+    if(cur && key == cur->key_) {
+      return SkipListIterator{cur};
+    }
+    last = pre;
+  }
   return SkipListIterator{};
 }
-
-// 删除键值对
-// ! 这里的 remove 是跳表本身真实的 remove,  lsm 应该使用 put 空值表示删除,
-// ! 这里只是为了实现完整的 SkipList 不会真正被上层调用
 void SkipList::remove(const std::string &key) {
-  // TODO: Lab1.1 任务：实现删除键值对
+  std::shared_ptr<SkipListNode> target, nxt, cur;
+  std::weak_ptr<SkipListNode> pre, last = head;
+  int target_level = -1;
+
+  for(int i = current_level-1; i >= 0; --i) {
+    pre = last;
+    if (auto shared_last = last.lock()) {
+      cur = shared_last->forward_[i];
+    }
+
+    while(cur && key > cur->key_) {
+      pre = cur;
+      cur = cur->forward_[i];
+    }
+
+    if(cur && key == cur->key_) {
+      target = cur;
+      target_level = i;
+      break;
+    }
+    last = pre;
+  }
+
+  if(target_level != -1) {
+    size_bytes -= (target->key_.length() + target->value_.length() + sizeof(uint64_t));
+
+    for(int i = target_level; i >= 0; --i) {
+      pre = target->backward_[i];
+      nxt = target->forward_[i];
+
+      if(auto shared_pre = pre.lock()) {
+        shared_pre->forward_[i] = nxt;
+      }
+
+      if(nxt) {
+        nxt->backward_[i] = pre;
+      }
+    }
+
+    // do not need delete target; wise pointer can release resource automatically
+    // forget to pull down current level
+
+    // use i = target_level, randominsertremove test failed
+    // some level below target_level whose head node's nxt pointer maybe nullptr
+    int i = current_level-1;  
+    // int i = target_level;
+    while(i > 0) {
+      if(head->forward_[i]) {
+        break;
+      }
+      --i;
+    }
+    current_level = i+1;
+  }
 }
 
-// 刷盘时可以直接遍历最底层链表
+// 刷盘时直接遍历最底层链表
 std::vector<std::tuple<std::string, std::string, uint64_t>> SkipList::flush() {
   // std::shared_lock<std::shared_mutex> slock(rw_mutex);
   spdlog::debug("SkipList--flush(): Starting to flush skiplist data");
@@ -112,8 +211,6 @@ size_t SkipList::get_size() {
   // std::shared_lock<std::shared_mutex> slock(rw_mutex);
   return size_bytes;
 }
-
-// 清空跳表，释放内存
 void SkipList::clear() {
   // std::unique_lock<std::shared_mutex> lock(rw_mutex);
   head = std::make_shared<SkipListNode>("", "", max_level, 0);
@@ -124,42 +221,83 @@ SkipListIterator SkipList::begin() {
   // return SkipListIterator(head->forward[0], rw_mutex);
   return SkipListIterator(head->forward_[0]);
 }
-
 SkipListIterator SkipList::end() {
   return SkipListIterator(); // 使用空构造函数
 }
 
-// 找到前缀的起始位置
-// 返回第一个前缀匹配或者大于前缀的迭代器
 SkipListIterator SkipList::begin_preffix(const std::string &preffix) {
-  // TODO: Lab1.3 任务：实现前缀查询的起始位置
-  return SkipListIterator{};
+  std::shared_ptr<SkipListNode> pre, cur, last = head;
+
+  for(int i = current_level-1; i >= 0; --i) {
+    pre = last;
+    cur = last->forward_[i];
+
+    // prefix > cur jump, let node left to cur is less than prefix
+    while(cur && cur->key_.compare(0, preffix.size(), preffix) < 0) { 
+      pre = cur;
+      cur = cur->forward_[i];
+    }
+
+    last = pre;
+  }
+  return SkipListIterator{cur};
+}
+SkipListIterator SkipList::end_preffix(const std::string &preffix) {
+  std::shared_ptr<SkipListNode> pre, cur, last = head;
+
+  for(int i = current_level-1; i >= 0; --i) {
+    pre = last;
+    cur = last->forward_[i];
+
+    // prefix >= cur jump, let node left to cur is less and equal to prefix
+    while(cur && cur->key_.compare(0, preffix.size(), preffix) <= 0) {
+      pre = cur;
+      cur = cur->forward_[i];
+    }
+
+    last = pre;
+  }
+
+  return SkipListIterator{cur};
 }
 
-// 找到前缀的终结位置
-SkipListIterator SkipList::end_preffix(const std::string &prefix) {
-  // TODO: Lab1.3 任务：实现前缀查询的终结位置
-  return SkipListIterator{};
-}
-
-// ? 这里单调谓词的含义是, 整个数据库只会有一段连续区间满足此谓词
-// ? 例如之前特化的前缀查询，以及后续可能的范围查询，都可以转化为谓词查询
-// ? 返回第一个满足谓词的位置和最后一个满足谓词的迭代器
-// ? 如果不存在, 范围nullptr
-// ? 谓词作用于key, 且保证满足谓词的结果只在一段连续的区间内, 例如前缀匹配的谓词
-// ? predicate返回值:
-// ?   0: 满足谓词
-// ?   >0: 不满足谓词, 需要向右移动
-// ?   <0: 不满足谓词, 需要向左移动
-// ! Skiplist 中的谓词查询不会进行事务id的判断, 需要上层自己进行判断
 std::optional<std::pair<SkipListIterator, SkipListIterator>>
-SkipList::iters_monotony_predicate(
-    std::function<int(const std::string &)> predicate) {
-  // TODO: Lab1.3 任务：实现谓词查询的起始位置
-  return std::nullopt;
+SkipList::iters_monotony_predicate(std::function<int(const std::string &)> predicate) {
+  std::shared_ptr<SkipListNode> target, pre, cur, last = head;
+  SkipListIterator begin, end;
+
+  for(int i = current_level-1; i >= 0; --i) {
+    pre = last;
+    cur = last->forward_[i];
+
+    while(cur && predicate(cur->key_) == 1) {  // key > cur
+      pre = cur;
+      cur = cur->forward_[i];
+    }
+
+    last = pre;
+  }
+  
+  if(!cur) {
+    return std::nullopt;
+  }
+  begin = SkipListIterator{cur};
+
+  last = head;
+  for(int i = current_level-1; i >= 0; --i) {
+    pre = last;
+    cur = last->forward_[i];
+    while(cur && predicate(cur->key_) >= 0) { // 1 or 0
+      pre = cur;
+      cur = cur->forward_[i];
+    }
+    last = pre;
+  }
+  end = SkipListIterator{cur};
+
+  return std::pair<SkipListIterator, SkipListIterator>{begin, end};
 }
 
-// ? 打印跳表, 你可以在出错时调用此函数进行调试
 void SkipList::print_skiplist() {
   for (int level = 0; level < current_level; level++) {
     std::cout << "Level " << level << ": ";

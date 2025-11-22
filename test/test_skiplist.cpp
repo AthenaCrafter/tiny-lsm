@@ -18,36 +18,29 @@
 
 using namespace ::tiny_lsm;
 
-// 测试基本插入、查找和删除
 TEST(SkipListTest, BasicOperations) {
   SkipList skipList;
 
-  // 测试插入和查找
-  skipList.put("key1", "value1", 0);
+  skipList.put("key1", "value1", 0);  // insert
   EXPECT_EQ(skipList.get("key1", 0).get_value(), "value1");
 
-  // 测试更新
-  skipList.put("key1", "new_value", 0);
+  skipList.put("key1", "new_value", 0); // update
   EXPECT_EQ(skipList.get("key1", 0).get_value(), "new_value");
 
-  // 测试删除
-  skipList.remove("key1");
+  skipList.remove("key1");  //remove
   EXPECT_FALSE(skipList.get("key1", 0).is_valid());
 }
 
-// 测试大量数据插入和查找
 TEST(SkipListTest, LargeScaleInsertAndGet) {
   SkipList skipList;
   const int num_elements = 10000;
 
-  // 插入大量数据
   for (int i = 0; i < num_elements; ++i) {
     std::string key = "key" + std::to_string(i);
     std::string value = "value" + std::to_string(i);
     skipList.put(key, value, 0);
   }
 
-  // 验证插入的数据
   for (int i = 0; i < num_elements; ++i) {
     std::string key = "key" + std::to_string(i);
     std::string expected_value = "value" + std::to_string(i);
@@ -55,25 +48,16 @@ TEST(SkipListTest, LargeScaleInsertAndGet) {
   }
 }
 
-// 测试大量数据删除
 TEST(SkipListTest, LargeScaleRemove) {
   SkipList skipList;
   const int num_elements = 10000;
 
-  // 插入大量数据
-  // std::cout << "********************** insert **********************"
-  //           << std::endl;
   for (int i = 0; i < num_elements; ++i) {
     std::string key = "key" + std::to_string(i);
     std::string value = "value" + std::to_string(i);
     skipList.put(key, value, 0);
-
-    // skipList.print_skiplist();
   }
 
-  // std::cout << "********************** remove **********************"
-  // << std::endl;
-  // 删除所有数据
   for (int i = 0; i < num_elements; ++i) {
     std::string key = "key" + std::to_string(i);
     skipList.remove(key);
@@ -81,36 +65,29 @@ TEST(SkipListTest, LargeScaleRemove) {
     // skipList.print_skiplist();
   }
 
-  // 验证所有数据已被删除
   for (int i = 0; i < num_elements; ++i) {
     std::string key = "key" + std::to_string(i);
     EXPECT_FALSE(skipList.get(key, 0).is_valid());
   }
 }
 
-// 测试重复插入
 TEST(SkipListTest, DuplicateInsert) {
   SkipList skipList;
 
-  // 重复插入相同的key
   skipList.put("key1", "value1", 0);
   skipList.put("key1", "value2", 0);
   skipList.put("key1", "value3", 0);
 
-  // 验证最后一次插入的值
   EXPECT_EQ((skipList.get("key1", 0).get_value()), "value3");
 }
 
-// 测试空跳表
 TEST(SkipListTest, EmptySkipList) {
   SkipList skipList;
 
-  // 验证空跳表的查找和删除
   EXPECT_FALSE(skipList.get("nonexistent_key", 0).is_valid());
   skipList.remove("nonexistent_key"); // 删除不存在的key
 }
 
-// 测试随机插入和删除
 TEST(SkipListTest, RandomInsertAndRemove) {
   SkipList skipList;
   std::unordered_set<std::string> keys;
@@ -121,16 +98,13 @@ TEST(SkipListTest, RandomInsertAndRemove) {
     std::string value = "value" + std::to_string(rand() % 1000);
 
     if (keys.find(key) == keys.end()) {
-      // 插入新key
       skipList.put(key, value, 0);
       keys.insert(key);
     } else {
-      // 删除已存在的key
       skipList.remove(key);
       keys.erase(key);
     }
 
-    // 验证当前状态
     if (keys.find(key) != keys.end()) {
       EXPECT_EQ((skipList.get(key, 0).get_value()), value);
     } else {
@@ -139,21 +113,17 @@ TEST(SkipListTest, RandomInsertAndRemove) {
   }
 }
 
-// 测试内存大小跟踪
 TEST(SkipListTest, MemorySizeTracking) {
   SkipList skipList;
 
-  // 插入数据
   skipList.put("key1", "value1", 0);
   skipList.put("key2", "value2", 0);
 
-  // 验证内存大小
   size_t expected_size = sizeof("key1") - 1 + sizeof("value1") - 1 +
                          sizeof(uint64_t) + sizeof("key2") - 1 +
                          sizeof("value2") - 1 + sizeof(uint64_t);
   EXPECT_EQ(skipList.get_size(), expected_size);
 
-  // 删除数据
   skipList.remove("key1");
   expected_size -= sizeof("key1") - 1 + sizeof("value1") - 1 + sizeof(uint64_t);
   EXPECT_EQ(skipList.get_size(), expected_size);
@@ -162,7 +132,6 @@ TEST(SkipListTest, MemorySizeTracking) {
   EXPECT_EQ(skipList.get_size(), 0);
 }
 
-// 测试迭代器
 TEST(SkipListTest, Iterator) {
   SkipList skipList;
   skipList.put("key1", "value1", 0);
@@ -181,10 +150,9 @@ TEST(SkipListTest, Iterator) {
   EXPECT_EQ(std::get<0>(result[2]), "key3");
 }
 
-TEST(SkipListTest, IteratorPreffix) {
+TEST(SkipListTest, IteratorPrefix) {
   SkipList skipList;
 
-  // 插入一些测试数据
   skipList.put("apple", "0", 0);
   skipList.put("apple2", "1", 0);
   skipList.put("apricot", "2", 0);
@@ -193,31 +161,24 @@ TEST(SkipListTest, IteratorPreffix) {
   skipList.put("cherry", "5", 0);
   skipList.put("cherry2", "6", 0);
 
-  // 测试前缀 "ap"
   auto it = skipList.begin_preffix("ap");
   EXPECT_EQ(it.get_key(), "apple");
 
-  // 测试前缀 "ba"
   it = skipList.begin_preffix("ba");
   EXPECT_EQ(it.get_key(), "banana");
 
-  // 测试前缀 "ch"
   it = skipList.begin_preffix("ch");
   EXPECT_EQ(it.get_key(), "cherry");
 
-  // 测试前缀 "z"
   it = skipList.begin_preffix("z");
   EXPECT_TRUE(it == skipList.end());
 
-  // 测试前缀 "berr"
   it = skipList.begin_preffix("berr");
   EXPECT_EQ(it.get_key(), "berry");
 
-  // 测试前缀 "a"
   it = skipList.begin_preffix("a");
   EXPECT_EQ(it.get_key(), "apple");
 
-  // 测试前缀结束位置
   it = skipList.end_preffix("a");
   EXPECT_EQ(it.get_key(), "banana");
 
@@ -229,8 +190,8 @@ TEST(SkipListTest, IteratorPreffix) {
 }
 
 TEST(SkipListTest, ItersPredicate_Base) {
-
   SkipList skipList;
+
   skipList.put("prefix1", "value1", 0);
   skipList.put("prefix2", "value2", 0);
   skipList.put("prefix3", "value3", 0);
@@ -330,19 +291,19 @@ TEST(SkipListTest, ItersPredicate_Large) {
 
 // 测试包含事务 id 的插入和查找
 // ! Lab 5.1 后需要通过此单元测试, 在此前你可以忽略这个单元测试
-TEST(SkipListTest, TransactionId) {
-  SkipList skipList;
-  skipList.put("key1", "value1", 1);
-  skipList.put("key1", "value2", 2);
+// TEST(SkipListTest, TransactionId) {
+//   SkipList skipList;
+//   skipList.put("key1", "value1", 1);
+//   skipList.put("key1", "value2", 2);
 
-  // 验证事务 id
-  // 不指定事务 id，应该返回最新的值
-  EXPECT_EQ((skipList.get("key1", 0).get_value()), "value2");
-  // 指定 1 表示只能查找事务 id 小于等于 1 的值
-  EXPECT_EQ((skipList.get("key1", 1).get_value()), "value1");
-  // 指定 2 表示只能查找事务 id 小于等于 2 的值
-  EXPECT_EQ((skipList.get("key1", 2).get_value()), "value2");
-}
+//   // 验证事务 id
+//   // 不指定事务 id，应该返回最新的值
+//   EXPECT_EQ((skipList.get("key1", 0).get_value()), "value2");
+//   // 指定 1 表示只能查找事务 id 小于等于 1 的值
+//   EXPECT_EQ((skipList.get("key1", 1).get_value()), "value1");
+//   // 指定 2 表示只能查找事务 id 小于等于 2 的值
+//   EXPECT_EQ((skipList.get("key1", 2).get_value()), "value2");
+// }
 
 // ! 现在的实现, 并发的锁由 SkipList 的上层 MemTable 实现, 因此不需要测试
 // SkipList 的并发性
