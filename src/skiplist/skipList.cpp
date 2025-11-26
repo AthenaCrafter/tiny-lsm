@@ -8,31 +8,30 @@
 
 namespace tiny_lsm {
 
-// ++ 先移动，后返回
+SkipListIterator::value_type SkipListIterator::operator*() const {
+  return {current->key_, current->value_};
+}
 BaseIterator &SkipListIterator::operator++() {
+  // ++ 先移动，后返回
   if(current) {
     current = current->forward_[0];
   }
   return *this;
 }
 
-// 迭代器相同：是否指向同一个对象，内容相同也不行，必须是地址相同
-// 对象相同：比较对象的值是否相同
 bool SkipListIterator::operator==(const BaseIterator &other) const {
-  const SkipListIterator* node = static_cast<const SkipListIterator*>(&other);
-  return current == node->current;
+  if(other.get_type() != IteratorType::SkipListIterator) {
+    return false;
+  }
+  
+  const SkipListIterator &node = dynamic_cast<const SkipListIterator&>(other);
+  return current == node.current;
 }
 bool SkipListIterator::operator!=(const BaseIterator &other) const {
-  const SkipListIterator* node = static_cast<const SkipListIterator*>(&other);
-  return current != node->current;
-}
-
-SkipListIterator::value_type SkipListIterator::operator*() const {
-  return {current->key_, current->value_};
+  return !(*this == other);
 }
 
 IteratorType SkipListIterator::get_type() const { return IteratorType::SkipListIterator; }
-
 bool SkipListIterator::is_valid() const { return current && !current->key_.empty(); }
 bool SkipListIterator::is_end() const { return current == nullptr; }
 
@@ -55,7 +54,7 @@ int SkipList::random_level() {
     num >>= 1;
     level++;
   }
-  return level == max_level? level-1 : level;
+  return level > current_level? current_level : level;
 }
 
 void SkipList::put(const std::string &key, const std::string &value, uint64_t tranc_id) {
@@ -303,7 +302,7 @@ void SkipList::print_skiplist() {
     std::cout << "Level " << level << ": ";
     auto current = head->forward_[level];
     while (current) {
-      std::cout << current->key_;
+      std::cout << current->key_ << "[" <<  current->value_ << "]";
       current = current->forward_[level];
       if (current) {
         std::cout << " -> ";
