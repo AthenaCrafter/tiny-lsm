@@ -5,18 +5,6 @@
 
 `Toni-LSM` is a educational project to implement a simple kv database from scratch, using lsm-tree as the storage engine. The project manager uses [xmake](https://xmake.io/). The project is inspired by [mini-lsm](https://github.com/skyzh/mini-lsm), [tinykv](https://github.com/talent-plan/tinykv) and [leveldb](https://github.com/google/leveldb). The project is partly compatible with the [Redis Resp protocol](https://redis.io/docs/latest/develop/reference/protocol-spec/), so it can be used as a redis backend and relpace `redis-server`(Just for fun 🎮).
 
-The developing posts can be found in my [blog](https://tonixwd.github.io/categories/%E9%A1%B9%E7%9B%AE/) or [zhihu](https://www.zhihu.com/column/c_1867534978344161280). The is also a recorded video [Course](https://avo6166ew2u.feishu.cn/docx/LXmVdezdsoTBRaxC97WcHwGunOc).
-
-You can also join the QQ group 💬 for discussion: 
-
-<img src="./doc/qrcode.jpg" height="400">
-
-## 📚 New: Lab Course Released!
-
-We now offer a complete hands-on **step-by-step Lab course** designed for learners interested in building LSM-based storage engines from scratch.
-
-👉 [**Toni-LSM Lab Course**](https://tonixwd.github.io/toni-lsm/book/)
-
 ## 📦 Build Configuration
 
 The project uses xmake as the build system. Below is the xmake configuration for building the project and running tests:
@@ -222,16 +210,3 @@ t.commit()
 
 db.get("tomxx")
 ```
-We welcome contributions for developing SDKs in other programming languages.
-
-# 🤝 Contribute
-If you want to contribute to the project, please check the [issues](https://github.com/ToniXWD/toni-lsm/issues). Also, you can concat me by 📧 [xwdtoni@126.com](mailto:xwdtoni@126.com)
-
-## Lab Construction
-I have a plan to make this project a step-to-step Lab like `CMU15445` or `MIT 6.824`. If you are interested in this project, please feel free to contact me by 📧 [xwdtoni@126.com](mailto:xwdtoni@126.com)
-
-Besides, the branch `lab-dev` is a development branch for the lab construction.
-
-# 📜 License
-
-This project is licensed under the MIT License.
