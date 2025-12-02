@@ -1,0 +1,1 @@
+uint32_t calculate_hash(const uint8_t* data, size_t size);

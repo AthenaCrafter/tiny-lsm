@@ -9,21 +9,6 @@
 #include <utility>
 #include <vector>
 
-/***
------------------------------------------------------------------------------
-|             Data Section           |      Offset Section |     Extra      |
------------------------------------------------------------------------------
-|Entry#1|Entry#2|...|Entry#N|Offset#1|Offset#2|...|Offset#N|num_of_elements |
------------------------------------------------------------------------------
-
----------------------------------------------------------------------
-|                           Entry #1 |                          ... |
---------------------------------------------------------------|-----|
-|key_len (2B)|key(keylen)|val_len(2B)|val(vallen)|tranc_id(8B)| ... |
----------------------------------------------------------------------
-
-*/
-
 namespace tiny_lsm {
 class BlockIterator;
 
@@ -51,6 +36,9 @@ public:
   Block() = default;
   Block(size_t capacity);
 
+  void clear();
+  void set_capacity(size_t capacity);
+
   std::vector<uint8_t> encode();  // 编码不考虑hash
   static std::shared_ptr<Block> decode(const std::vector<uint8_t> &encoded, bool with_hash = false);
 
@@ -64,7 +52,6 @@ public:
   bool is_empty() const;
   std::optional<size_t> get_idx_binary(const std::string &key, uint64_t tranc_id);
 
-  // 按照谓词返回迭代器, 左闭右开
   std::optional<std::pair<std::shared_ptr<BlockIterator>, std::shared_ptr<BlockIterator>>>
   get_monotony_predicate_iters(uint64_t tranc_id, std::function<int(const std::string &)> func);
 

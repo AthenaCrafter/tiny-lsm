@@ -12,25 +12,43 @@
 
 namespace tiny_lsm {
 
-// **************************************************
-// SST
-// **************************************************
+std::shared_ptr<SST> SST::open(size_t sst_id, FileObj file, std::shared_ptr<BlockCache> block_cache) {
+  auto sst = std::make_shared<SST>();
 
-std::shared_ptr<SST> SST::open(size_t sst_id, FileObj file,
-                               std::shared_ptr<BlockCache> block_cache) {
-  // TODO Lab 3.6 打开一个SST文件, 返回一个描述类
+  sst->sst_id = sst_id;
+  sst->file = std::move(file);
+  sst->block_cache = block_cache;
 
-  return nullptr;
+  parse_meta_data(sst);
+
+  // get sst first&last key
+  size_t meta_entries_num = sst->meta_entries.size();
+  if(meta_entries_num == 0) {
+    std::runtime_error("fail to parse sst meta data");
+  }
+  sst->first_key = sst->meta_entries[0].first_key;
+  sst->last_key = sst->meta_entries[meta_entries_num-1].last_key;
+
+  return sst;
 }
 
-void SST::del_sst() { file.del_file(); }
+void SST::parse_meta_data(std::shared_ptr<SST> sst) {
+  // get meta data offset
+  std::vector<uint8_t> metaoffset_data = sst->file.read_to_slice(sst->file.size()-sizeof(uint32_t), sizeof(uint32_t));
+  memcpy(&sst->meta_block_offset, metaoffset_data.data(), sizeof(uint32_t));
 
-std::shared_ptr<SST> SST::create_sst_with_meta_only(
-    size_t sst_id, size_t file_size, const std::string &first_key,
-    const std::string &last_key, std::shared_ptr<BlockCache> block_cache) {
+  // get meta data
+  std::vector<uint8_t> meta_data = sst->file.read_to_slice(sst->meta_block_offset, sst->file.size()-sizeof(uint32_t)-sst->meta_block_offset);
+  
+  // get meta entries
+  sst->meta_entries = BlockMeta::decode_meta_from_slice(meta_data);
+}
+
+std::shared_ptr<SST> SST::create_sst_with_meta_only(size_t sst_id, size_t file_size, const std::string &first_key, const std::string &last_key, std::shared_ptr<BlockCache> block_cache) {
   auto sst = std::make_shared<SST>();
-  sst->file.set_size(file_size);
+
   sst->sst_id = sst_id;
+  sst->file.set_size(file_size);
   sst->first_key = first_key;
   sst->last_key = last_key;
   sst->meta_block_offset = 0;
@@ -39,42 +57,62 @@ std::shared_ptr<SST> SST::create_sst_with_meta_only(
   return sst;
 }
 
-std::shared_ptr<Block> SST::read_block(size_t block_idx) {
-  // TODO: Lab 3.6 根据 block 的 id 读取一个 `Block`
-  return nullptr;
-}
+void SST::del_sst() { file.del_file(); }
 
-size_t SST::find_block_idx(const std::string &key) {
+std::string SST::get_first_key() const { return first_key; }
+std::string SST::get_last_key() const { return last_key; }
+
+size_t SST::get_sst_id() const { return sst_id; }
+size_t SST::sst_size() const { return file.size(); }
+size_t SST::num_blocks() const { return meta_entries.size(); }
+
+std::shared_ptr<Block> SST::read_block(size_t block_idx) {
+  if(block_idx >= num_blocks()) {
+    return nullptr;
+  }
+
+  // get block meta data from metadata
+  BlockMeta blockmeta = meta_entries[block_idx];
+
+  // get start and end offset of target block in block data ([start_offset, end_offset))
+  uint32_t start_offset = blockmeta.offset;
+  uint32_t end_offset = block_idx == meta_entries.size()-1? meta_block_offset : meta_entries[block_idx+1].offset;
+  std::vector<uint8_t> block_data = std::move(file.read_to_slice(start_offset, end_offset-start_offset));
+
+  // decode vector<uint8_t> to get block object
+  std::shared_ptr<Block> block_ptr = Block::decode(block_data, false);
+  return block_ptr;
+}
+int SST::find_block_idx(const std::string &key) {
   // 先在布隆过滤器判断key是否存在
-  // TODO: Lab 3.6 二分查找
-  // ? 给定一个 `key`, 返回其所属的 `block` 的索引
-  // ? 如果没有找到包含该 `key` 的 Block，返回-1
-  return 0;
+  int l = 0, r = meta_entries.size()-1, mid;
+  while(l <= r) {
+    mid = (l + r) >> 1;
+    if(key < meta_entries[mid].first_key) {
+      r = mid - 1;
+    } else if(meta_entries[mid].last_key < key){
+      l = mid + 1;
+    } else {
+      return mid;
+    }
+  }
+  return -1;
 }
 
 SstIterator SST::get(const std::string &key, uint64_t tranc_id) {
-  // TODO: Lab 3.6 根据查询`key`返回一个迭代器
-  // ? 如果`key`不存在, 返回一个无效的迭代器即可
-  throw std::runtime_error("Not implemented");
+  std::shared_ptr<SST> sst_ptr = shared_from_this();
+  SstIterator sst_iter = SstIterator(sst_ptr, key, 0);
+  if(!sst_iter.m_block_it) {
+    throw std::runtime_error("Not implemented");
+  }
+  return sst_iter;
 }
-
-size_t SST::num_blocks() const { return meta_entries.size(); }
-
-std::string SST::get_first_key() const { return first_key; }
-
-std::string SST::get_last_key() const { return last_key; }
-
-size_t SST::sst_size() const { return file.size(); }
-
-size_t SST::get_sst_id() const { return sst_id; }
-
 SstIterator SST::begin(uint64_t tranc_id) {
-  // TODO: Lab 3.6 返回起始位置迭代器
+  std::shared_ptr<SST> sst_ptr = shared_from_this();
+  return SstIterator(sst_ptr, 0);
   throw std::runtime_error("Not implemented");
 }
-
 SstIterator SST::end() {
-  // TODO: Lab 3.6 返回终止位置迭代器
   throw std::runtime_error("Not implemented");
 }
 
@@ -82,40 +120,96 @@ std::pair<uint64_t, uint64_t> SST::get_tranc_id_range() const {
   return std::make_pair(min_tranc_id_, max_tranc_id_);
 }
 
-// **************************************************
-// SSTBuilder
-// **************************************************
 
 SSTBuilder::SSTBuilder(size_t block_size, bool has_bloom) : block(block_size) {
-  // 初始化第一个block
   if (has_bloom) {
     bloom_filter = std::make_shared<BloomFilter>(
         TomlConfig::getInstance().getBloomFilterExpectedSize(),
         TomlConfig::getInstance().getBloomFilterExpectedErrorRate());
   }
-  meta_entries.clear();
-  data.clear();
-  first_key.clear();
-  last_key.clear();
+  clear();
+  block.clear();
+  block.set_capacity(block_size);
 }
 
-void SSTBuilder::add(const std::string &key, const std::string &value,
-                     uint64_t tranc_id) {
-  // TODO: Lab 3.5 添加键值对
+void SSTBuilder::add(const std::string &key, const std::string &value, uint64_t tranc_id) {
+  if(key == "" || value == "") {
+    std::runtime_error("key or value is empty");
+  }
+
+  if(first_key == "") {
+    first_key = key;
+  }
+  last_key = key;
+  bool res = block.add_entry(key, value, tranc_id, false);
+  if(!res) {
+    finish_block();
+    block.add_entry(key, value, tranc_id, false);
+  }
+}
+
+void SSTBuilder::finish_block() {
+  // this block data offset
+  size_t block_offset = data.size();
+
+  // this block data
+  std::vector<uint8_t> encoded = block.encode();
+  if(encoded.size() <= sizeof(uint16_t)) {
+    throw std::runtime_error("no block entry");
+  }
+  data.reserve(data.size()+encoded.size());
+  data.insert(data.end(), encoded.cbegin(), encoded.cend());
+
+  // add this block meta data
+  std::string block_first_key = block.get_first_key();
+  meta_entries.push_back(BlockMeta(block_offset, block_first_key, last_key));
+
+  // prepare for new block
+  block.clear();
+}
+
+std::shared_ptr<SST> SSTBuilder::build(size_t sst_id, const std::string &path, std::shared_ptr<BlockCache> block_cache) {
+  finish_block();
+  
+  std::shared_ptr<SST> sst_ptr = std::make_shared<SST>();
+
+  // meta data offset
+  uint32_t meta_offset = data.size();
+
+  // all meta data
+  std::vector<uint8_t> meta_data;
+  BlockMeta::encode_meta_to_slice(meta_entries, meta_data);
+  data.reserve(data.size()+meta_data.size());
+  data.insert(data.end(), meta_data.cbegin(), meta_data.cend());
+
+  // meta offset
+  size_t pre_len = data.size();
+  data.resize(data.size()+sizeof(uint32_t));
+  void *dst = data.data() + pre_len;
+  memcpy(dst, &meta_offset, sizeof(uint32_t));
+
+  // sst fields
+  sst_ptr->sst_id = sst_id;
+  sst_ptr->file = FileObj::create_and_write(path, data);
+  sst_ptr->meta_entries = meta_entries;
+  sst_ptr->meta_block_offset = meta_offset;
+  sst_ptr->first_key = first_key;
+  sst_ptr->last_key = last_key;
+  sst_ptr->block_cache = block_cache;
+  sst_ptr->bloom_filter = bloom_filter;
+
+  // clear all data
+  clear();
+
+  return sst_ptr;
+}
+
+void SSTBuilder::clear() {
+  data.clear();
+  meta_entries.clear();
+  last_key.clear();
+  first_key.clear();
 }
 
 size_t SSTBuilder::estimated_size() const { return data.size(); }
-
-void SSTBuilder::finish_block() {
-  // TODO: Lab 3.5 构建块
-  // ? 当 add
-  // 函数发现当前的`block`容量超出阈值时，需要将其编码到`data`，并清空`block`
-}
-
-std::shared_ptr<SST>
-SSTBuilder::build(size_t sst_id, const std::string &path,
-                  std::shared_ptr<BlockCache> block_cache) {
-  // TODO 3.5 构建一个SST
-  return nullptr;
-}
 } // namespace tiny_lsm

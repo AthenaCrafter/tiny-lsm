@@ -13,8 +13,19 @@ namespace tiny_lsm {
 
 Block::Block(size_t capacity) : capacity(capacity) {}
 
+void Block::clear() {
+  data.clear();
+  offsets.clear();
+  last_entry_len = 0;
+}
+void Block::set_capacity(size_t capacity) {
+  capacity = capacity;
+}
+
 bool Block::add_entry(const std::string &key, const std::string &value, uint64_t tranc_id, bool force_write) {
-  if(!force_write && offsets.size() >= capacity) {
+  size_t cur_size = data.size() + offsets.size()*2;
+
+  if(!force_write && cur_size >= capacity) {
     return false;
   }
 
@@ -49,7 +60,7 @@ bool Block::add_entry(const std::string &key, const std::string &value, uint64_t
 std::vector<uint8_t> Block::encode() {
   // data
   std::vector<uint8_t> res(data);
-  res.resize(data.size() + offsets.size()*sizeof(uint16_t)+sizeof(uint16_t));
+  res.resize(data.size() + offsets.size()*sizeof(uint16_t) + sizeof(uint16_t));
 
   // offsets
   void *dst = res.data() + data.size();
@@ -61,7 +72,7 @@ std::vector<uint8_t> Block::encode() {
   // entry_num
   uint16_t entry_num = offsets.size();
   memcpy(dst, &entry_num, sizeof(uint16_t));
-  return res;
+  return std::move(res);
 }
 std::shared_ptr<Block> Block::decode(const std::vector<uint8_t> &encoded, bool with_hash) {
   if(encoded.size() <= sizeof(uint16_t)) {
