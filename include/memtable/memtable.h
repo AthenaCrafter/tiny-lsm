@@ -61,7 +61,8 @@ public:
   HeapIterator begin(uint64_t tranc_id);
   HeapIterator end();
   HeapIterator iters_preffix(const std::string &preffix, uint64_t tranc_id);
-  std::optional<std::pair<HeapIterator, HeapIterator>> iters_monotony_predicate(uint64_t tranc_id, std::function<int(const std::string &)> predicate);
+  std::optional<std::pair<HeapIterator, HeapIterator>> 
+  iters_monotony_predicate(uint64_t tranc_id, std::function<int(const std::string&)> predicate);
 
 private:
   std::shared_ptr<SkipList> current_table;

@@ -27,7 +27,7 @@ public:
   using reference = value_type &;
 
   virtual value_type operator*() const = 0;
-  virtual BaseIterator &operator++() = 0;
+  virtual BaseIterator& operator++() = 0;
 
   virtual bool operator==(const BaseIterator &other) const = 0;
   virtual bool operator!=(const BaseIterator &other) const = 0;
@@ -49,7 +49,8 @@ struct SearchItem {
   int level_; // SST
 
   SearchItem() = default;
-  SearchItem(std::string k, std::string v, int i, int l, uint64_t tranc_id): key_(std::move(k)), value_(std::move(v)), idx_(i), level_(l), tranc_id_(tranc_id) {}
+  SearchItem(std::string k, std::string v, int i, int l, uint64_t tranc_id)
+      : key_(std::move(k)), value_(std::move(v)), idx_(i), level_(l), tranc_id_(tranc_id) {}
 };
 
 bool operator<(const SearchItem &a, const SearchItem &b);
@@ -65,23 +66,22 @@ public:
   HeapIterator(std::vector<SearchItem> item_vec, uint64_t max_tranc_id, bool skip_delete);
   
   pointer operator->() const;
-  virtual value_type operator*() const override;
-  BaseIterator &operator++() override;
-  // BaseIterator operator++(int) = delete;
+  value_type operator*() const override;
+  BaseIterator& operator++() override;
 
-  virtual bool operator==(const BaseIterator &other) const override;
-  virtual bool operator!=(const BaseIterator &other) const override;
+  bool operator==(const BaseIterator &other) const override;
+  bool operator!=(const BaseIterator &other) const override;
 
-  virtual IteratorType get_type() const override;
-  virtual bool is_end() const override;
-  virtual bool is_valid() const override;
+  IteratorType get_type() const override;
+  bool is_valid() const override;
+  bool is_end() const override;
 
-  virtual uint64_t get_tranc_id() const override;
+  uint64_t get_tranc_id() const override;
 
 private:
   bool top_value_legal() const;
   void update_current() const;
-  void skip_by_tranc_id();  // 跳过当前不可见事务的id (如果开启了事务功能)
+  void skip_by_tranc_id();  // Skip the IDs of currently invisible transactions (if transaction functionality is enabled)
 
 private:
   std::priority_queue<SearchItem, std::vector<SearchItem>, std::greater<SearchItem>> items;
