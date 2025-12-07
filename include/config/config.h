@@ -16,7 +16,9 @@ private:
   long long lsm_tol_mem_size_limit_;
   long long lsm_per_mem_size_limit_;
   int lsm_block_size_;
+  int lsm_per_mem_unit_size_limit_;
   int lsm_sst_level_ratio_;
+
 
   // --- LSM Cache ---
   int lsm_block_cache_capacity_;
@@ -57,6 +59,7 @@ public:
   long long getLsmTolMemSizeLimit() const;
   long long getLsmPerMemSizeLimit() const;
   int getLsmBlockSize() const;
+  int getLsmPerMemUnitSizeLimit() const;
   int getLsmSstLevelRatio() const;
 
   int getLsmBlockCacheCapacity() const;

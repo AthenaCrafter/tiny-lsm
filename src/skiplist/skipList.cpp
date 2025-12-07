@@ -189,7 +189,6 @@ void SkipList::remove(const std::string &key) {
   }
 }
 
-// 刷盘时直接遍历最底层链表
 std::vector<std::tuple<std::string, std::string, uint64_t>> SkipList::flush() {
   // std::shared_lock<std::shared_mutex> slock(rw_mutex);
   spdlog::debug("SkipList--flush(): Starting to flush skiplist data");

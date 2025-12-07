@@ -1,4 +1,3 @@
--- 定义项目
 set_project("tiny-lsm")
 set_version("0.0.1")
 set_languages("c++20")

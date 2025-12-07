@@ -8,9 +8,10 @@ namespace tiny_lsm {
 // Private helper to set all default values
 void TomlConfig::setDefaultValues() {
   // --- LSM Core ---
-  lsm_tol_mem_size_limit_ = 67108864; // Default: 64 * 1024 * 1024
-  lsm_per_mem_size_limit_ = 4194304;  // Default: 4 * 1024 * 1024
-  lsm_block_size_ = 32768;            // Default: 32 * 1024
+  lsm_tol_mem_size_limit_ = 67108864; // Default: 64 * 1024 * 1024 64MB
+  lsm_per_mem_size_limit_ = 4194304;  // Default: 4 * 1024 * 1024 4MB
+  lsm_block_size_ = 32768;            // Default: 32 * 1024 32K
+  lsm_per_mem_unit_size_limit_ = 4096;  // Default: 4 * 1024 4KB
   lsm_sst_level_ratio_ = 4;           // Default: 4
 
   // --- LSM Cache ---
@@ -130,6 +131,7 @@ long long TomlConfig::getLsmPerMemSizeLimit() const {
   return lsm_per_mem_size_limit_;
 }
 int TomlConfig::getLsmBlockSize() const { return lsm_block_size_; }
+int TomlConfig::getLsmPerMemUnitSizeLimit() const { return lsm_per_mem_unit_size_limit_; }
 int TomlConfig::getLsmSstLevelRatio() const { return lsm_sst_level_ratio_; }
 
 int TomlConfig::getLsmBlockCacheCapacity() const {

@@ -19,11 +19,9 @@ public:
   FileObj();
   ~FileObj();
 
-  // 禁用拷贝
   FileObj(const FileObj &) = delete;
   FileObj &operator=(const FileObj &) = delete;
 
-  // 实现移动语义
   FileObj(FileObj &&other) noexcept;
   FileObj &operator=(FileObj &&other) noexcept;
 

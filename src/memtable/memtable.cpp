@@ -23,31 +23,25 @@ MemTable::MemTable() : frozen_bytes(0) { current_table = std::make_shared<SkipLi
 MemTable::~MemTable() = default;
 
 void MemTable::put_(const std::string &key, const std::string &value, uint64_t tranc_id) {
-  long long uplimit = TomlConfig::getInstance().getLsmPerMemSizeLimit();
-  
   current_table->put(key, value, tranc_id);
+
+  long long uplimit = TomlConfig::getInstance().getLsmPerMemUnitSizeLimit();
   if(current_table->get_size() >= uplimit) {
     frozen_cur_table_();
   }
 }
 void MemTable::put(const std::string &key, const std::string &value, uint64_t tranc_id) {
-  long long uplimit = TomlConfig::getInstance().getLsmPerMemSizeLimit();
-  
   std::shared_lock<std::shared_mutex> slock(cur_mtx);
   current_table->put(key, value, tranc_id);
+
+  long long uplimit = TomlConfig::getInstance().getLsmPerMemUnitSizeLimit();
   if(current_table->get_size() >= uplimit) {
     frozen_cur_table();
   }
 }
 void MemTable::put_batch(const std::vector<std::pair<std::string, std::string>> &kvs, uint64_t tranc_id) {
-  long long uplimit = TomlConfig::getInstance().getLsmPerMemSizeLimit();
-
-  std::shared_lock<std::shared_mutex> slock(cur_mtx);
   for(auto &[key, value] : kvs) {
-    current_table->put(key, value, tranc_id);
-    if(current_table->get_size() >= uplimit) {
-      frozen_cur_table();
-    }
+    put(key, value, tranc_id);
   }
 }
 
@@ -129,11 +123,10 @@ std::vector<std::pair<std::string, std::optional<std::pair<std::string, uint64_t
 }
 
 void MemTable::remove_(const std::string &key, uint64_t tranc_id) {
-  current_table->put(key, "", tranc_id);
+  put_(key, "", tranc_id);
 }
 void MemTable::remove(const std::string &key, uint64_t tranc_id) {
-  std::shared_lock<std::shared_mutex> slock1(cur_mtx);
-  current_table->put(key, "", tranc_id);
+  put(key, "", tranc_id);
 }
 void MemTable::remove_batch(const std::vector<std::string> &keys, uint64_t tranc_id) {
   for(auto &key : keys) {
@@ -150,48 +143,37 @@ void MemTable::clear() {
   current_table->clear();
 }
 
-// 将最老的 memtable 写入 SST, 并返回控制类
 std::shared_ptr<SST> MemTable::flush_last(SSTBuilder &builder, std::string &sst_path, size_t sst_id, std::shared_ptr<BlockCache> block_cache) {
-  spdlog::debug("MemTable--flush_last(): Starting to flush memtable to SST{}",
-                sst_id);
+  spdlog::debug("MemTable--flush_last(): Starting to flush memtable to SST{}", sst_id);
 
-  // 由于 flush 后需要移除最老的 memtable, 因此需要加写锁
+  uint64_t min_tranc_id = UINT64_MAX;
+  uint64_t max_tranc_id = 0;
+
   std::unique_lock<std::shared_mutex> lock(frozen_mtx);
 
-  uint64_t max_tranc_id = 0;
-  uint64_t min_tranc_id = UINT64_MAX;
-
   if (frozen_tables.empty()) {
-    // 如果当前表为空，直接返回nullptr
     if (current_table->get_size() == 0) {
-      spdlog::debug(
-          "MemTable--flush_last(): Current table is empty, returning null");
-
+      spdlog::debug("MemTable--flush_last(): Current table is empty, returning null");
       return nullptr;
     }
-    // 将当前表加入到frozen_tables头部
     frozen_tables.push_front(current_table);
     frozen_bytes += current_table->get_size();
-    // 创建新的空表作为当前表
     current_table = std::make_shared<SkipList>();
   }
 
-  // 将最老的 memtable 写入 SST
   std::shared_ptr<SkipList> table = frozen_tables.back();
   frozen_tables.pop_back();
   frozen_bytes -= table->get_size();
 
-  std::vector<std::tuple<std::string, std::string, uint64_t>> flush_data =
-      table->flush();
+  std::vector<std::tuple<std::string, std::string, uint64_t>> flush_data = table->flush();
   for (auto &[k, v, t] : flush_data) {
-    max_tranc_id = std::max(t, max_tranc_id);
     min_tranc_id = std::min(t, min_tranc_id);
+    max_tranc_id = std::max(t, max_tranc_id);
     builder.add(k, v, t);
   }
   auto sst = builder.build(sst_id, sst_path, block_cache);
 
-  spdlog::info("MemTable--flush_last(): SST{} built successfully at '{}'",
-               sst_id, sst_path);
+  spdlog::info("MemTable--flush_last(): SST{} built successfully at '{}'", sst_id, sst_path);
 
   return sst;
 }
@@ -202,7 +184,7 @@ void MemTable::frozen_cur_table_() {
   current_table = std::make_shared<SkipList>();
 }
 void MemTable::frozen_cur_table() {
-  std::shared_lock<std::shared_mutex> slock1(cur_mtx);
+  // std::shared_lock<std::shared_mutex> slock1(cur_mtx);
   std::shared_lock<std::shared_mutex> slock2(frozen_mtx); // assume the operator has obtained lock current_mtx, current -> frozen
   frozen_tables.insert(frozen_tables.begin(), current_table);
   frozen_bytes += current_table->get_size();

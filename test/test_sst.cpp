@@ -33,7 +33,7 @@ protected:
         TomlConfig::getInstance().getLsmBlockCacheCapacity(),
         TomlConfig::getInstance().getLsmBlockCacheK());
 
-    return builder.build(1, "test_data/test.sst", block_cache);
+    return builder.build(1, "/tmp/test_lsm_data/sst_test.sst", block_cache);
   }
 };
 
@@ -47,7 +47,7 @@ TEST_F(SSTTest, BasicWriteAndRead) {
   builder.add("key2", "value2", 0);
   builder.add("key3", "value3", 0);
 
-  auto sst = builder.build(1, "test_data/basic.sst", block_cache);
+  auto sst = builder.build(1, "/tmp/test_lsm_data/basic.sst", block_cache);
 
   EXPECT_EQ(sst->get_sst_id(), 1);
   EXPECT_GT(sst->sst_size(), 0);
@@ -120,7 +120,7 @@ TEST_F(SSTTest, ReopenSST) {
       TomlConfig::getInstance().getLsmBlockCacheCapacity(),
       TomlConfig::getInstance().getLsmBlockCacheK());
 
-  FileObj file = FileObj::open("test_data/test.sst", false);
+  FileObj file = FileObj::open("/tmp/test_lsm_data/sst_test.sst", false);
   auto reopened_sst = SST::open(1, std::move(file), block_cache);
 
   EXPECT_EQ(sst->get_first_key(), reopened_sst->get_first_key());
@@ -140,7 +140,7 @@ TEST_F(SSTTest, LargeSST) {
     builder.add(key, value, 0);
   }
 
-  auto sst = builder.build(1, "test_data/large.sst", block_cache);
+  auto sst = builder.build(1, "/tmp/test_lsm_data/sst_test_large.sst", block_cache);
 
   EXPECT_GT(sst->num_blocks(), 1);
   EXPECT_EQ(sst->get_first_key(), "key000");
@@ -161,7 +161,7 @@ TEST_F(SSTTest, LargeSST) {
 }
 
 TEST_F(SSTTest, LargeSSTPredicate) {
-  SSTBuilder builder(4096, true); // 4KB blocks
+  SSTBuilder builder(4096, true);
   auto block_cache = std::make_shared<BlockCache>(
       TomlConfig::getInstance().getLsmBlockCacheCapacity(),
       TomlConfig::getInstance().getLsmBlockCacheK());
@@ -177,7 +177,7 @@ TEST_F(SSTTest, LargeSSTPredicate) {
     builder.add(key, value, 0);
   }
 
-  auto sst = builder.build(1, "test_data/large.sst", block_cache);
+  auto sst = builder.build(1, "/tmp/test_lsm_data/sst_test_large.sst", block_cache);
 
   auto result =
       sst_iters_monotony_predicate(sst, 0, [](const std::string &key) {
