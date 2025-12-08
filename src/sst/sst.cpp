@@ -19,6 +19,7 @@ std::shared_ptr<SST> SST::open(size_t sst_id, FileObj file, std::shared_ptr<Bloc
   sst->file = std::move(file);
   sst->block_cache = block_cache;
 
+  // get sst metadata in memory
   parse_meta_data(sst);
 
   // get sst first&last key
@@ -31,7 +32,6 @@ std::shared_ptr<SST> SST::open(size_t sst_id, FileObj file, std::shared_ptr<Bloc
 
   return sst;
 }
-
 void SST::parse_meta_data(std::shared_ptr<SST> sst) {
   // get meta data offset
   std::vector<uint8_t> metaoffset_data = sst->file.read_to_slice(sst->file.size()-sizeof(uint32_t), sizeof(uint32_t));
@@ -67,7 +67,7 @@ size_t SST::sst_size() const { return file.size(); }
 size_t SST::num_blocks() const { return meta_entries.size(); }
 
 std::shared_ptr<Block> SST::read_block(size_t block_idx) {
-  if(block_idx >= num_blocks()) {
+  if(block_idx < 0 || block_idx >= num_blocks()) {
     return nullptr;
   }
 
@@ -84,7 +84,7 @@ std::shared_ptr<Block> SST::read_block(size_t block_idx) {
   return block_ptr;
 }
 int SST::find_block_idx(const std::string &key) {
-  // 先在布隆过滤器判断key是否存在
+  // TODO bloom filter
   int l = 0, r = meta_entries.size()-1, mid;
   while(l <= r) {
     mid = (l + r) >> 1;
@@ -110,10 +110,9 @@ SstIterator SST::get(const std::string &key, uint64_t tranc_id) {
 SstIterator SST::begin(uint64_t tranc_id) {
   std::shared_ptr<SST> sst_ptr = shared_from_this();
   return SstIterator(sst_ptr, 0);
-  throw std::runtime_error("Not implemented");
 }
 SstIterator SST::end() {
-  throw std::runtime_error("Not implemented");
+  return SstIterator(nullptr, 0);
 }
 
 std::pair<uint64_t, uint64_t> SST::get_tranc_id_range() const {
@@ -127,9 +126,9 @@ SSTBuilder::SSTBuilder(size_t block_size, bool has_bloom) : block(block_size) {
         TomlConfig::getInstance().getBloomFilterExpectedSize(),
         TomlConfig::getInstance().getBloomFilterExpectedErrorRate());
   }
-  clear();
-  block.clear();
   block.set_capacity(block_size);
+  block.clear();
+  clear();
 }
 
 void SSTBuilder::add(const std::string &key, const std::string &value, uint64_t tranc_id) {
@@ -141,6 +140,7 @@ void SSTBuilder::add(const std::string &key, const std::string &value, uint64_t 
     first_key = key;
   }
   last_key = key;
+
   bool res = block.add_entry(key, value, tranc_id, false);
   if(!res) {
     finish_block();
@@ -149,10 +149,9 @@ void SSTBuilder::add(const std::string &key, const std::string &value, uint64_t 
 }
 
 void SSTBuilder::finish_block() {
-  // this block data offset
   size_t block_offset = data.size();
 
-  // this block data
+  // block data
   std::vector<uint8_t> encoded = block.encode();
   if(encoded.size() <= sizeof(uint16_t)) {
     throw std::runtime_error("no block entry");
@@ -160,7 +159,7 @@ void SSTBuilder::finish_block() {
   data.reserve(data.size()+encoded.size());
   data.insert(data.end(), encoded.cbegin(), encoded.cend());
 
-  // add this block meta data
+  // block metadata
   std::string block_first_key = block.get_first_key();
   meta_entries.push_back(BlockMeta(block_offset, block_first_key, last_key));
 
@@ -207,8 +206,8 @@ std::shared_ptr<SST> SSTBuilder::build(size_t sst_id, const std::string &path, s
 void SSTBuilder::clear() {
   data.clear();
   meta_entries.clear();
-  last_key.clear();
   first_key.clear();
+  last_key.clear();
 }
 
 size_t SSTBuilder::estimated_size() const { return data.size(); }

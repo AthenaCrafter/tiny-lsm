@@ -35,8 +35,8 @@ private:
   void set_block_it(std::shared_ptr<BlockIterator> it);
 
 public:
-  SstIterator(std::shared_ptr<SST> sst, uint64_t tranc_id); // 创建迭代器, 移动到第一个key
-  SstIterator(std::shared_ptr<SST> sst, const std::string &key, uint64_t tranc_id); // 创建迭代器, 移动到指定key
+  SstIterator(std::shared_ptr<SST> sst, uint64_t tranc_id);
+  SstIterator(std::shared_ptr<SST> sst, const std::string &key, uint64_t tranc_id);
 
   void seek_first();
   void seek(const std::string &key);
@@ -44,18 +44,18 @@ public:
   std::string key();
   std::string value();
 
-  virtual value_type operator*() const override;
+  value_type operator*() const override;
   pointer operator->() const;
+  BaseIterator& operator++() override;
 
-  virtual bool operator==(const BaseIterator &other) const override;
-  virtual bool operator!=(const BaseIterator &other) const override;
-  virtual BaseIterator &operator++() override;
+  bool operator==(const BaseIterator &other) const override;
+  bool operator!=(const BaseIterator &other) const override;
 
-  virtual IteratorType get_type() const override;
-  virtual bool is_end() const override;
-  virtual bool is_valid() const override;
+  IteratorType get_type() const override;
+  bool is_valid() const override;
+  bool is_end() const override;
 
-  virtual uint64_t get_tranc_id() const override;
+  uint64_t get_tranc_id() const override;
 
   static std::pair<HeapIterator, HeapIterator> merge_sst_iterator(std::vector<SstIterator> iter_vec, uint64_t tranc_id);
 };

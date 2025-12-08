@@ -11,13 +11,13 @@ using namespace ::tiny_lsm;
 class SSTTest : public ::testing::Test {
 protected:
   void SetUp() override {
-    if (!std::filesystem::exists("test_data")) {
-      std::filesystem::create_directory("test_data");
+    if (!std::filesystem::exists("/tmp/test_lsm_data/")) {
+      std::filesystem::create_directory("/tmp/test_lsm_data/");
     }
   }
 
   void TearDown() override {
-    std::filesystem::remove_all("test_data");
+    std::filesystem::remove_all("/tmp/test_lsm_data/");
   }
 
   std::shared_ptr<SST> create_test_sst(size_t block_size, size_t num_entries) {
@@ -74,7 +74,7 @@ TEST_F(SSTTest, BlockSplitting) {
     builder.add(key, value, 0);
   }
 
-  auto sst = builder.build(1, "test_data/split.sst", block_cache);
+  auto sst = builder.build(1, "/tmp/test_lsm_data/split.sst", block_cache);
 
   // 验证有多个block
   EXPECT_GT(sst->num_blocks(), 1);

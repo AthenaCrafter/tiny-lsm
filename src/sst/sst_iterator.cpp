@@ -14,7 +14,6 @@ SstIterator find_first_key_in_block(std::shared_ptr<SST> sst, int block_idx, std
   std::string res_key = first? (*res_pair.first)->first : (*res_pair.second)->first;
   return SstIterator(sst, res_key, 0);
 }
-
 std::optional<std::pair<SstIterator, SstIterator>> sst_iters_monotony_predicate(
     std::shared_ptr<SST> sst, uint64_t tranc_id, std::function<int(const std::string &)> predicate) {
   
@@ -101,24 +100,19 @@ std::string SstIterator::value() {
 
 SstIterator::value_type SstIterator::operator*() const {
   update_current();
-  return *cached_value;
+  if(!cached_value.has_value()) {
+    return {};
+  }
+  return cached_value.value();
 }
 SstIterator::pointer SstIterator::operator->() const {
   update_current();
-  return &(*cached_value);
-}
-
-bool SstIterator::operator==(const BaseIterator &other) const {
-  if(other.get_type() != IteratorType::SstIterator) {
-    return false;
+  if(!cached_value.has_value()) {
+    return nullptr;
   }
-  const SstIterator &sst_other = dynamic_cast<const SstIterator&>(other);
-  return this->m_sst == sst_other.m_sst && this->m_block_it == sst_other.m_block_it;
+  return &cached_value.value();
 }
-bool SstIterator::operator!=(const BaseIterator &other) const {
-  return !(*this == other);
-}
-BaseIterator &SstIterator::operator++() {
+BaseIterator& SstIterator::operator++() {
   ++(*m_block_it);
   // block end, turn to next block
   if(m_block_it->is_end()) {
@@ -132,11 +126,21 @@ BaseIterator &SstIterator::operator++() {
   return *this;
 }
 
-IteratorType SstIterator::get_type() const { return IteratorType::SstIterator; }
-bool SstIterator::is_end() const { return !m_block_it; }
-bool SstIterator::is_valid() const {
-  return m_block_it && !m_block_it->is_end() && m_block_idx < m_sst->num_blocks();
+bool SstIterator::operator==(const BaseIterator &other) const {
+  if(other.get_type() != IteratorType::SstIterator) {
+    return false;
+  }
+  const SstIterator &sst_other = dynamic_cast<const SstIterator&>(other);
+  return this->m_sst == sst_other.m_sst && this->m_block_it == sst_other.m_block_it;
 }
+bool SstIterator::operator!=(const BaseIterator &other) const {
+  return !(*this == other);
+}
+
+IteratorType SstIterator::get_type() const { return IteratorType::SstIterator; }
+bool SstIterator::is_valid() const { return m_block_it && !m_block_it->is_end() && m_block_idx < m_sst->num_blocks(); }
+bool SstIterator::is_end() const { return !m_block_it; }
+
 uint64_t SstIterator::get_tranc_id() const { return max_tranc_id_; }
 
 void SstIterator::update_current() const {
