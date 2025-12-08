@@ -15,17 +15,16 @@ class BlockIterator {
 public:
   using iterator_category = std::forward_iterator_tag;
   using value_type = std::pair<std::string, std::string>;
-  using difference_type = std::ptrdiff_t;
   using pointer = const value_type *;
   using reference = const value_type &;
+  using difference_type = std::ptrdiff_t;
 
-  // BlockIterator(std::shared_ptr<Block> b, uint64_t tranc_id);
   BlockIterator(std::shared_ptr<Block> b, size_t index, uint64_t tranc_id);
   BlockIterator(std::shared_ptr<Block> b, const std::string &key, uint64_t tranc_id);
 
   pointer operator->() const;
   value_type operator*() const;
-  BlockIterator &operator++();
+  BlockIterator& operator++();
   BlockIterator operator++(int) = delete;
 
   bool operator==(const BlockIterator &other) const;

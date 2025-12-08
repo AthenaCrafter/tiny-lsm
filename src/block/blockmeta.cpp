@@ -6,18 +6,22 @@
 
 namespace tiny_lsm {
 
-BlockMeta::BlockMeta() : offset(0), first_key(""), last_key("") {}
-BlockMeta::BlockMeta(size_t offset, const std::string &first_key, const std::string &last_key) : offset(offset), first_key(first_key), last_key(last_key) {}
+BlockMeta::BlockMeta()
+   : offset(0), first_key(""), last_key("") {}
+BlockMeta::BlockMeta(size_t offset, const std::string &first_key, const std::string &last_key)
+   : offset(offset), first_key(first_key), last_key(last_key) {}
 
 void BlockMeta::encode_meta_to_slice(std::vector<BlockMeta> &meta_entries, std::vector<uint8_t> &metadata) {
   void *dst;
   size_t pre_len;
-
+  
+  // blockmeta entry num
   metadata.resize(sizeof(uint32_t));
   dst = metadata.data();
   uint32_t entry_nums = meta_entries.size();
   memcpy(dst, &entry_nums, sizeof(uint32_t));
-
+  
+  // block entry
   uint16_t first_key_len, last_key_len, entry_len;
   for(BlockMeta &blockmeta : meta_entries) {
     first_key_len = blockmeta.first_key.length(); 
@@ -56,7 +60,7 @@ std::vector<BlockMeta> BlockMeta::decode_meta_from_slice(const std::vector<uint8
   uint8_t *hash_start; size_t hash_size;
   uint32_t target_hash, cur_hash;
 
-  // num entries
+  // blockmeta entry num
   uint32_t num_entries;
   if(remaining_size < sizeof(uint32_t)) {
     throw std::runtime_error("metadata not enough");
@@ -69,6 +73,7 @@ std::vector<BlockMeta> BlockMeta::decode_meta_from_slice(const std::vector<uint8
   std::vector<BlockMeta> res;
   res.resize(num_entries);
 
+  // blockmeta entry
   uint32_t offset;
   uint16_t first_key_len, last_key_len;
   std::string first_key, last_key;
@@ -116,12 +121,14 @@ std::vector<BlockMeta> BlockMeta::decode_meta_from_slice(const std::vector<uint8
     res[i] = BlockMeta(offset, first_key, last_key);
   }
 
+  // hash validation
   hash_size = (uint8_t*)src - hash_start;
   cur_hash = calculate_hash(hash_start, hash_size);
   memcpy(&target_hash, src, sizeof(uint32_t));
   if(target_hash != cur_hash) {
     throw std::runtime_error("hash incorrect");
   }
+
   return std::move(res);
 }
 } // namespace tiny_lsm

@@ -7,10 +7,7 @@
 class Block;
 
 namespace tiny_lsm {
-// BlockIterator::BlockIterator(std::shared_ptr<Block> b, uint64_t tranc_id)
-//     : block(b), current_index(0), tranc_id_(tranc_id), cached_value(std::nullopt) {
-//   skip_by_tranc_id();
-// }
+
 BlockIterator::BlockIterator(std::shared_ptr<Block> b, size_t index, uint64_t tranc_id) 
     : block(b), current_index(index), tranc_id_(tranc_id), cached_value(std::nullopt) {
   if(current_index == -1) {
@@ -25,7 +22,7 @@ BlockIterator::BlockIterator(std::shared_ptr<Block> b, const std::string &key, u
   if (!idx.has_value()) {
     return;
   }
-  current_index = *idx;
+  current_index = idx.value();
   skip_by_tranc_id();
   update_current();
 }
@@ -36,7 +33,7 @@ BlockIterator::pointer BlockIterator::operator->() const {
 BlockIterator::value_type BlockIterator::operator*() const {
   return cached_value.value();
 }
-BlockIterator &BlockIterator::operator++() {
+BlockIterator& BlockIterator::operator++() {
   current_index++;
   update_current();
   return *this;

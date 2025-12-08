@@ -79,26 +79,30 @@ std::shared_ptr<Block> Block::decode(const std::vector<uint8_t> &encoded, bool w
     throw std::runtime_error("encoded vector size not enough");
   }
 
+  // block entry num
   size_t encoded_end = encoded.size(), entry_num_begin = encoded_end-sizeof(uint16_t), offset_begin;
   uint16_t entry_num;
   memcpy(&entry_num, encoded.data()+entry_num_begin, sizeof(uint16_t));
 
+  // offsets begin
   if(entry_num_begin <= sizeof(uint16_t)*entry_num) {
     throw std::runtime_error("encoded vector size not enough");
   }
   offset_begin = entry_num_begin - sizeof(uint16_t)*entry_num;
 
   std::shared_ptr<Block> res_ptr = std::make_shared<Block>();
-  res_ptr->data = std::vector<uint8_t>(encoded.begin(), encoded.begin()+offset_begin);
-  res_ptr->offsets = std::vector<uint16_t>(entry_num, 0);
 
-  uint16_t tmp = 0;
+  // block data
+  res_ptr->data = std::vector<uint8_t>(encoded.begin(), encoded.begin()+offset_begin);
+
+  // offsets
+  res_ptr->offsets = std::vector<uint16_t>(entry_num, 0);
   void *src = (void*)encoded.data() + offset_begin;
   for(size_t i = 0; i < entry_num; ++i) {
-    memcpy(&tmp, src, sizeof(uint16_t));
-    res_ptr->offsets[i] = tmp;
+    memcpy(&res_ptr->offsets[i], src, sizeof(uint16_t));
     src += sizeof(uint16_t);
   }
+
   return res_ptr;
 }
 
@@ -235,6 +239,10 @@ std::optional<std::string> Block::get_value_binary(const std::string &key, uint6
   return get_value_at(offsets[*idx]);
 }
 
+bool Block::is_empty() const { return offsets.empty(); }
+size_t Block::size() const { return offsets.size(); }
+size_t Block::cur_size() const { return data.size() + offsets.size() * sizeof(uint16_t) + sizeof(uint16_t); }
+
 std::optional<std::pair<std::shared_ptr<BlockIterator>, std::shared_ptr<BlockIterator>>>
 Block::iters_preffix(uint64_t tranc_id, const std::string &preffix) {
   int l, r, mid_idx, mid_offset;
@@ -297,10 +305,6 @@ Block::get_monotony_predicate_iters(uint64_t tranc_id, std::function<int(const s
   
   return std::make_optional<std::pair<std::shared_ptr<BlockIterator>, std::shared_ptr<BlockIterator>>>(left_block_iter, right_block_iter);
 }
-
-bool Block::is_empty() const { return offsets.empty(); }
-size_t Block::size() const { return offsets.size(); }
-size_t Block::cur_size() const { return data.size() + offsets.size() * sizeof(uint16_t) + sizeof(uint16_t); }
 
 BlockIterator Block::begin(uint64_t tranc_id) {
   std::shared_ptr<Block> ptr = shared_from_this();
