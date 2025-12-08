@@ -15,7 +15,13 @@ class BlockIterator;
 
 class Block : public std::enable_shared_from_this<Block> {
   friend BlockIterator;
-
+private:
+  std::vector<uint8_t> data;
+  std::vector<uint16_t> offsets;
+  size_t capacity;
+  uint16_t last_entry_len = 0;
+  static constexpr uint16_t basic_entry_len = sizeof(uint16_t) + sizeof(uint16_t) + sizeof(uint16_t); // key_len + value_len + tranc_id_len
+  
 private:
   struct Entry {
     std::string key;
@@ -61,12 +67,5 @@ public:
 
   BlockIterator begin(uint64_t tranc_id = 0);
   BlockIterator end();
-
-private:
-  std::vector<uint8_t> data;
-  std::vector<uint16_t> offsets;
-  size_t capacity;
-  uint16_t last_entry_len = 0;
-  static constexpr uint16_t basic_entry_len = sizeof(uint16_t) + sizeof(uint16_t) + sizeof(uint16_t); // key_len + value_len + tranc_id_len
 };
 } // namespace tiny_lsm

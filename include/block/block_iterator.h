@@ -12,6 +12,16 @@ namespace tiny_lsm {
 class Block;
 
 class BlockIterator {
+private:
+  std::shared_ptr<Block> block;
+  size_t current_index;
+  uint64_t tranc_id_;
+  mutable std::optional<value_type> cached_value;
+
+private:
+  void update_current() const;
+  void skip_by_tranc_id();  // 跳过当前不可见事务的id
+
 public:
   using iterator_category = std::forward_iterator_tag;
   using value_type = std::pair<std::string, std::string>;
@@ -30,15 +40,5 @@ public:
   bool operator==(const BlockIterator &other) const;
   bool operator!=(const BlockIterator &other) const;
   bool is_end();
-
-private:
-  void update_current() const;
-  void skip_by_tranc_id();  // 跳过当前不可见事务的id
-
-private:
-  std::shared_ptr<Block> block;
-  size_t current_index;
-  uint64_t tranc_id_;
-  mutable std::optional<value_type> cached_value;
 };
 } // namespace tiny_lsm

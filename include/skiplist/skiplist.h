@@ -31,8 +31,7 @@ struct SkipListNode {
   }
 
   bool operator==(const SkipListNode &other) const {
-    return key_ == other.key_ && value_ == other.value_ &&
-           tranc_id_ == other.tranc_id_;
+    return key_ == other.key_ && value_ == other.value_ && tranc_id_ == other.tranc_id_;
   }
   bool operator!=(const SkipListNode &other) const { return !(*this == other); }
 
@@ -52,6 +51,10 @@ struct SkipListNode {
 };
 
 class SkipListIterator : public BaseIterator {
+private:
+  std::shared_ptr<SkipListNode> current;
+  std::shared_ptr<std::shared_lock<std::shared_mutex>> lock; // 持有读锁, 整个迭代器有效期间都持有读锁
+  
 public:
   SkipListIterator() : current(nullptr), lock(nullptr) {}
   SkipListIterator(std::shared_ptr<SkipListNode> node) : current(node), lock(nullptr) {}
@@ -70,10 +73,6 @@ public:
   std::string get_key() const;
   std::string get_value() const;
   uint64_t get_tranc_id() const override;
-
-private:
-  std::shared_ptr<SkipListNode> current;
-  std::shared_ptr<std::shared_lock<std::shared_mutex>> lock; // 持有读锁, 整个迭代器有效期间都持有读锁
 };
 
 class SkipList {

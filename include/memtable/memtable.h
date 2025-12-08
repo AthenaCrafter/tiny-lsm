@@ -24,6 +24,12 @@ class TranContext;
 class MemTable {
   friend class TranContext;
   friend class HeapIterator;
+private:
+  std::shared_ptr<SkipList> current_table;
+  std::list<std::shared_ptr<SkipList>> frozen_tables;
+  size_t frozen_bytes;
+  std::shared_mutex frozen_mtx;
+  std::shared_mutex cur_mtx;
 
 private:
   void put_(const std::string &key, const std::string &value, uint64_t tranc_id);
@@ -63,12 +69,5 @@ public:
   HeapIterator iters_preffix(const std::string &preffix, uint64_t tranc_id);
   std::optional<std::pair<HeapIterator, HeapIterator>> 
   iters_monotony_predicate(uint64_t tranc_id, std::function<int(const std::string&)> predicate);
-
-private:
-  std::shared_ptr<SkipList> current_table;
-  std::list<std::shared_ptr<SkipList>> frozen_tables;
-  size_t frozen_bytes;
-  std::shared_mutex frozen_mtx;
-  std::shared_mutex cur_mtx;
 };
 } // namespace tiny_lsm
