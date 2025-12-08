@@ -11,8 +11,7 @@ namespace tiny_lsm {
 SkipListIterator::value_type SkipListIterator::operator*() const {
   return {current->key_, current->value_};
 }
-BaseIterator &SkipListIterator::operator++() {
-  // ++ 先移动，后返回
+BaseIterator& SkipListIterator::operator++() {
   if(current) {
     current = current->forward_[0];
   }
@@ -220,7 +219,7 @@ SkipListIterator SkipList::begin() {
   return SkipListIterator(head->forward_[0]);
 }
 SkipListIterator SkipList::end() {
-  return SkipListIterator(); // 使用空构造函数
+  return SkipListIterator();
 }
 
 SkipListIterator SkipList::begin_preffix(const std::string &preffix) {
@@ -268,7 +267,7 @@ SkipList::iters_monotony_predicate(std::function<int(const std::string &)> predi
     pre = last;
     cur = last->forward_[i];
 
-    while(cur && predicate(cur->key_) == 1) {  // key > cur
+    while(cur && predicate(cur->key_) == 1) {
       pre = cur;
       cur = cur->forward_[i];
     }
