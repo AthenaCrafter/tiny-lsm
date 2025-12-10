@@ -11,7 +11,7 @@
 namespace tiny_lsm {
 class Block;
 
-class BlockIterator {
+class BlockIterator : public BaseIterator {
 private:
   std::shared_ptr<Block> block;
   size_t current_index;
@@ -23,22 +23,20 @@ private:
   void skip_by_tranc_id();  // 跳过当前不可见事务的id
 
 public:
-  using iterator_category = std::forward_iterator_tag;
-  using value_type = std::pair<std::string, std::string>;
-  using pointer = const value_type *;
-  using reference = const value_type &;
-  using difference_type = std::ptrdiff_t;
-
   BlockIterator(std::shared_ptr<Block> b, size_t index, uint64_t tranc_id);
   BlockIterator(std::shared_ptr<Block> b, const std::string &key, uint64_t tranc_id);
 
   pointer operator->() const;
-  value_type operator*() const;
-  BlockIterator& operator++();
-  BlockIterator operator++(int) = delete;
+  value_type operator*() const override;
+  BlockIterator& operator++() override;
 
-  bool operator==(const BlockIterator &other) const;
-  bool operator!=(const BlockIterator &other) const;
-  bool is_end();
+  bool operator==(const BaseIterator &other) const override;
+  bool operator!=(const BaseIterator &other) const override;
+
+  IteratorType get_type() const override;
+  bool is_valid() const override;
+  bool is_end() const override;
+
+  uint64_t get_tranc_id() const override;
 };
 } // namespace tiny_lsm

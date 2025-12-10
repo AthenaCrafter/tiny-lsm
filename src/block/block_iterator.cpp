@@ -38,6 +38,7 @@ BlockIterator& BlockIterator::operator++() {
   update_current();
   return *this;
 }
+
 void BlockIterator::update_current() const {
   if(block->offsets.size() == 0) {
     return;
@@ -50,13 +51,28 @@ void BlockIterator::update_current() const {
 void BlockIterator::skip_by_tranc_id() {
 }
 
-bool BlockIterator::operator==(const BlockIterator &other) const {
-  return this->block == other.block && this->current_index == other.current_index;
+bool BlockIterator::operator==(const BaseIterator &other) const {
+  if(other.get_type() != IteratorType::BlockIterator) {
+    return false;
+  }
+  const BlockIterator &block_other = dynamic_cast<const BlockIterator&>(other);
+  return this->block == block_other.block && this->current_index == block_other.current_index;
 }
-bool BlockIterator::operator!=(const BlockIterator &other) const {
+bool BlockIterator::operator!=(const BaseIterator &other) const {
   return !(*this == other);
 }
 
-bool BlockIterator::is_end() { return current_index == block->offsets.size(); }
+IteratorType BlockIterator::get_type() const {
+  return IteratorType::BlockIterator;
+}
+bool BlockIterator::is_valid() const {
+  return current_index >= 0 && current_index < block->offsets.size();
+}
+bool BlockIterator::is_end() const { 
+  return current_index == block->offsets.size(); 
+}
 
+uint64_t BlockIterator::get_tranc_id() const {
+  return 0;
+}
 } // namespace tiny_lsm

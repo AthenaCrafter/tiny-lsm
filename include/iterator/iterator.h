@@ -11,11 +11,11 @@ namespace tiny_lsm {
 
 enum class IteratorType {
   SkipListIterator,
-  MemTableIterator,
-  SstIterator,
   HeapIterator,
-  TwoMergeIterator,
+  BlockIterator,
+  SstIterator,
   ConcactIterator,
+  TwoMergeIterator,
   LevelIterator,
   Undefined,
 };
@@ -23,8 +23,8 @@ enum class IteratorType {
 class BaseIterator {
 public:
   using value_type = std::pair<std::string, std::string>;
-  using pointer = value_type *;
-  using reference = value_type &;
+  using pointer = value_type*;
+  using reference = value_type&;
 
   virtual value_type operator*() const = 0;
   virtual BaseIterator& operator++() = 0;
@@ -33,8 +33,8 @@ public:
   virtual bool operator!=(const BaseIterator &other) const = 0;
 
   virtual IteratorType get_type() const = 0;
-  virtual bool is_end() const = 0;
   virtual bool is_valid() const = 0;
+  virtual bool is_end() const = 0;
 
   virtual uint64_t get_tranc_id() const = 0;
 };
