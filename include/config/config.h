@@ -10,7 +10,7 @@ namespace tiny_lsm {
 
 class TomlConfig {
 private:
-  std::string config_file_path_; // 记录配置文件路径
+  std::string config_file_path_;
 
   // --- LSM Core ---
   long long lsm_tol_mem_size_limit_;
@@ -18,7 +18,6 @@ private:
   int lsm_block_size_;
   int lsm_per_mem_unit_size_limit_;
   int lsm_sst_level_ratio_;
-
 
   // --- LSM Cache ---
   int lsm_block_cache_capacity_;
@@ -38,46 +37,39 @@ private:
   int bloom_filter_expected_size_;
   double bloom_filter_expected_error_rate_;
 
-  // Private method to set default values
+private:
   void setDefaultValues();
 
-  // Constructor
-  TomlConfig(const std::string &filePath);
+  TomlConfig(const std::string& filePath);
 
   // Method to load configuration from a TOML file
-  // Returns true on success, false on failure (e.g., file not found, parse
-  // error)
-  bool loadFromFile(const std::string &filePath);
-
-  bool saveToFile(const std::string &filePath);
+  // Returns true on success, false on failure (e.g., file not found, parse error)
+  bool loadFromFile(const std::string& filePath);
+  bool saveToFile(const std::string& filePath);
 
 public:
   ~TomlConfig();
 
-  // --- Getter Methods ---
-  // Declare all your getter methods here
-  long long getLsmTolMemSizeLimit() const;
   long long getLsmPerMemSizeLimit() const;
+  long long getLsmTolMemSizeLimit() const;
   int getLsmBlockSize() const;
-  int getLsmPerMemUnitSizeLimit() const;
   int getLsmSstLevelRatio() const;
 
   int getLsmBlockCacheCapacity() const;
   int getLsmBlockCacheK() const;
 
-  const std::string &getRedisExpireHeader() const;
-  const std::string &getRedisHashValuePreffix() const;
-  const std::string &getRedisFieldPrefix() const;
+  const std::string& getRedisExpireHeader() const;
+  const std::string& getRedisHashValuePreffix() const;
+  const std::string& getRedisFieldPrefix() const;
   char getRedisFieldSeparator() const;
   char getRedisListSeparator() const;
-  const std::string &getRedisSortedSetPrefix() const;
+  const std::string& getRedisSortedSetPrefix() const;
   int getRedisSortedSetScoreLen() const;
-  const std::string &getRedisSetPrefix() const;
+  const std::string& getRedisSetPrefix() const;
 
   int getBloomFilterExpectedSize() const;
   double getBloomFilterExpectedErrorRate() const;
 
-  static const TomlConfig &
-  getInstance(const std::string &config_path = "config.toml");
+  static const TomlConfig& getInstance(const std::string& config_path = "config.toml");
 };
 } // namespace tiny_lsm

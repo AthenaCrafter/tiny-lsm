@@ -5,7 +5,6 @@
 
 namespace tiny_lsm {
 
-// Private helper to set all default values
 void TomlConfig::setDefaultValues() {
   // --- LSM Core ---
   lsm_tol_mem_size_limit_ = 67108864; // Default: 64 * 1024 * 1024 64MB
@@ -33,14 +32,10 @@ void TomlConfig::setDefaultValues() {
   bloom_filter_expected_error_rate_ = 0.1;
 }
 
-// Constructor implementation
-TomlConfig::TomlConfig(const std::string &filePath)
-    : config_file_path_(filePath) {
-  // Initialize member variables with default values upon creation
+TomlConfig::TomlConfig(const std::string &filePath) : config_file_path_(filePath) {
   if (filePath.empty()) {
     setDefaultValues();
   } else {
-    // Load configuration from the specified file
     try {
       loadFromFile(filePath);
     } catch (const std::exception &err) {
@@ -50,7 +45,6 @@ TomlConfig::TomlConfig(const std::string &filePath)
   }
 }
 
-// Method to load configuration from a TOML file implementation
 bool TomlConfig::loadFromFile(const std::string &filePath) {
   // Reset to defaults before loading to ensure a clean state
   setDefaultValues();
@@ -64,50 +58,34 @@ bool TomlConfig::loadFromFile(const std::string &filePath) {
     // is missing
     auto core_config = config["lsm"]["core"];
 
-    lsm_tol_mem_size_limit_ =
-        core_config.at("LSM_TOL_MEM_SIZE_LIMIT").as_integer();
-    lsm_per_mem_size_limit_ =
-        core_config.at("LSM_PER_MEM_SIZE_LIMIT").as_integer();
+    lsm_tol_mem_size_limit_ = core_config.at("LSM_TOL_MEM_SIZE_LIMIT").as_integer();
+    lsm_per_mem_size_limit_ = core_config.at("LSM_PER_MEM_SIZE_LIMIT").as_integer();
     lsm_block_size_ = core_config.at("LSM_BLOCK_SIZE").as_integer();
     lsm_sst_level_ratio_ = core_config.at("LSM_SST_LEVEL_RATIO").as_integer();
 
     // --- Load LSM Cache ---
     auto cache_config = config["lsm"]["cache"];
 
-    lsm_block_cache_capacity_ =
-        cache_config.at("LSM_BLOCK_CACHE_CAPACITY").as_integer();
+    lsm_block_cache_capacity_ = cache_config.at("LSM_BLOCK_CACHE_CAPACITY").as_integer();
     lsm_block_cache_k_ = cache_config.at("LSM_BLOCK_CACHE_K").as_integer();
 
     // --- Load Redis Headers/Separators ---
     auto redis_config = config["redis"];
 
     redis_expire_header_ = redis_config.at("REDIS_EXPIRE_HEADER").as_string();
-    redis_hash_value_preffix_ =
-        redis_config.at("REDIS_HASH_VALUE_PREFFIX").as_string();
+    redis_hash_value_preffix_ = redis_config.at("REDIS_HASH_VALUE_PREFFIX").as_string();
     redis_field_prefix_ = redis_config.at("REDIS_FIELD_PREFIX").as_string();
 
-    redis_field_separator_ =
-        redis_config.at("REDIS_FIELD_SEPARATOR").as_string()[0];
-
-    redis_list_separator_ =
-        redis_config.at("REDIS_LIST_SEPARATOR").as_string()[0];
-
-    redis_sorted_set_prefix_ =
-        redis_config.at("REDIS_SORTED_SET_PREFIX").as_string();
-
-    redis_sorted_set_score_len_ =
-        redis_config.at("REDIS_SORTED_SET_SCORE_LEN").as_integer();
-
+    redis_field_separator_ = redis_config.at("REDIS_FIELD_SEPARATOR").as_string()[0];
+    redis_list_separator_ = redis_config.at("REDIS_LIST_SEPARATOR").as_string()[0];
+    redis_sorted_set_prefix_ = redis_config.at("REDIS_SORTED_SET_PREFIX").as_string();
+    redis_sorted_set_score_len_ = redis_config.at("REDIS_SORTED_SET_SCORE_LEN").as_integer();
     redis_set_prefix_ = redis_config.at("REDIS_SET_PREFIX").as_string();
 
     // --- Load Bloom Filter ---
     auto bloom_config = config["bloom_filter"];
-
-    bloom_filter_expected_size_ =
-        bloom_config.at("BLOOM_FILTER_EXPECTED_SIZE").as_integer();
-
-    bloom_filter_expected_error_rate_ =
-        bloom_config.at("BLOOM_FILTER_EXPECTED_ERROR_RATE").as_floating();
+    bloom_filter_expected_size_ = bloom_config.at("BLOOM_FILTER_EXPECTED_SIZE").as_integer();
+    bloom_filter_expected_error_rate_ = bloom_config.at("BLOOM_FILTER_EXPECTED_ERROR_RATE").as_floating();
 
     spdlog::info("Configuration loaded successfully from {}", filePath);
     return true;
@@ -122,57 +100,28 @@ bool TomlConfig::loadFromFile(const std::string &filePath) {
   }
 }
 
-// --- Getter Methods Implementations ---
-
-long long TomlConfig::getLsmTolMemSizeLimit() const {
-  return lsm_tol_mem_size_limit_;
-}
-long long TomlConfig::getLsmPerMemSizeLimit() const {
-  return lsm_per_mem_size_limit_;
-}
+long long TomlConfig::getLsmTolMemSizeLimit() const { return lsm_tol_mem_size_limit_; }
+long long TomlConfig::getLsmPerMemSizeLimit() const { return lsm_per_mem_size_limit_; }
 int TomlConfig::getLsmBlockSize() const { return lsm_block_size_; }
-int TomlConfig::getLsmPerMemUnitSizeLimit() const { return lsm_per_mem_unit_size_limit_; }
 int TomlConfig::getLsmSstLevelRatio() const { return lsm_sst_level_ratio_; }
 
-int TomlConfig::getLsmBlockCacheCapacity() const {
-  return lsm_block_cache_capacity_;
-}
+int TomlConfig::getLsmBlockCacheCapacity() const { return lsm_block_cache_capacity_; }
 int TomlConfig::getLsmBlockCacheK() const { return lsm_block_cache_k_; }
 
-const std::string &TomlConfig::getRedisExpireHeader() const {
-  return redis_expire_header_;
-}
-const std::string &TomlConfig::getRedisHashValuePreffix() const {
-  return redis_hash_value_preffix_;
-}
-const std::string &TomlConfig::getRedisFieldPrefix() const {
-  return redis_field_prefix_;
-}
-char TomlConfig::getRedisFieldSeparator() const {
-  return redis_field_separator_;
-}
+const std::string& TomlConfig::getRedisExpireHeader() const { return redis_expire_header_; }
+const std::string& TomlConfig::getRedisHashValuePreffix() const { return redis_hash_value_preffix_; }
+const std::string& TomlConfig::getRedisFieldPrefix() const { return redis_field_prefix_; }
+char TomlConfig::getRedisFieldSeparator() const { return redis_field_separator_; }
 char TomlConfig::getRedisListSeparator() const { return redis_list_separator_; }
-const std::string &TomlConfig::getRedisSortedSetPrefix() const {
-  return redis_sorted_set_prefix_;
-}
-int TomlConfig::getRedisSortedSetScoreLen() const {
-  return redis_sorted_set_score_len_;
-}
-const std::string &TomlConfig::getRedisSetPrefix() const {
-  return redis_set_prefix_;
-}
+const std::string& TomlConfig::getRedisSortedSetPrefix() const { return redis_sorted_set_prefix_; }
+int TomlConfig::getRedisSortedSetScoreLen() const { return redis_sorted_set_score_len_; }
+const std::string& TomlConfig::getRedisSetPrefix() const { return redis_set_prefix_; }
 
-int TomlConfig::getBloomFilterExpectedSize() const {
-  return bloom_filter_expected_size_;
-}
-double TomlConfig::getBloomFilterExpectedErrorRate() const {
-  return bloom_filter_expected_error_rate_;
-}
+int TomlConfig::getBloomFilterExpectedSize() const { return bloom_filter_expected_size_; }
+double TomlConfig::getBloomFilterExpectedErrorRate() const { return bloom_filter_expected_error_rate_; }
 
-const TomlConfig &TomlConfig::getInstance(const std::string &config_path) {
-  // 静态实例确保只创建一次
+const TomlConfig& TomlConfig::getInstance(const std::string &config_path) {
   static const TomlConfig instance([&]() -> std::string {
-    // 检查文件是否存在且可读
     std::ifstream file(config_path);
     if (file.good()) {
       return config_path;
@@ -186,7 +135,6 @@ const TomlConfig &TomlConfig::getInstance(const std::string &config_path) {
 }
 
 TomlConfig::~TomlConfig() {
-  // 如果配置文件不存在，则持久化当前配置
   if (!config_file_path_.empty()) {
     std::ifstream file(config_file_path_);
     if (!file.good()) {
@@ -195,7 +143,6 @@ TomlConfig::~TomlConfig() {
   }
 }
 
-// 在config.cpp中添加saveToFile方法实现
 bool TomlConfig::saveToFile(const std::string &filePath) {
   try {
     // 创建TOML表格结构
