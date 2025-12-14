@@ -1,0 +1,331 @@
+[
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/lsm/linux/x86_64/debug/src/lsm/two_merge_iterator.cpp.o", "src/lsm/two_merge_iterator.cpp"],
+  "file": "src/lsm/two_merge_iterator.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/lsm/linux/x86_64/debug/src/lsm/level_iterator.cpp.o", "src/lsm/level_iterator.cpp"],
+  "file": "src/lsm/level_iterator.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/lsm/linux/x86_64/debug/src/lsm/engine.cpp.o", "src/lsm/engine.cpp"],
+  "file": "src/lsm/engine.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/lsm/linux/x86_64/debug/src/lsm/transation.cpp.o", "src/lsm/transation.cpp"],
+  "file": "src/lsm/transation.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/g/gtest/v1.17.0/fe669f042f444a6cb3a06c810a609640/include", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/test_sst/linux/x86_64/debug/test/test_sst.cpp.o", "test/test_sst.cpp"],
+  "file": "test/test_sst.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/g/gtest/v1.17.0/fe669f042f444a6cb3a06c810a609640/include", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/test_compact/linux/x86_64/debug/test/test_compact.cpp.o", "test/test_compact.cpp"],
+  "file": "test/test_compact.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-fPIC", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/lsm_shared/linux/x86_64/debug/src/block/block_iterator.cpp.o", "src/block/block_iterator.cpp"],
+  "file": "src/block/block_iterator.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-fPIC", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/lsm_shared/linux/x86_64/debug/src/block/block.cpp.o", "src/block/block.cpp"],
+  "file": "src/block/block.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-fPIC", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/lsm_shared/linux/x86_64/debug/src/block/blockmeta.cpp.o", "src/block/blockmeta.cpp"],
+  "file": "src/block/blockmeta.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-fPIC", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/lsm_shared/linux/x86_64/debug/src/block/block_cache.cpp.o", "src/block/block_cache.cpp"],
+  "file": "src/block/block_cache.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-fPIC", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/lsm_shared/linux/x86_64/debug/src/memtable/memtable.cpp.o", "src/memtable/memtable.cpp"],
+  "file": "src/memtable/memtable.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-fPIC", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/lsm_shared/linux/x86_64/debug/src/lsm/two_merge_iterator.cpp.o", "src/lsm/two_merge_iterator.cpp"],
+  "file": "src/lsm/two_merge_iterator.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-fPIC", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/lsm_shared/linux/x86_64/debug/src/lsm/level_iterator.cpp.o", "src/lsm/level_iterator.cpp"],
+  "file": "src/lsm/level_iterator.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-fPIC", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/lsm_shared/linux/x86_64/debug/src/lsm/engine.cpp.o", "src/lsm/engine.cpp"],
+  "file": "src/lsm/engine.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-fPIC", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/lsm_shared/linux/x86_64/debug/src/lsm/transation.cpp.o", "src/lsm/transation.cpp"],
+  "file": "src/lsm/transation.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-fPIC", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/lsm_shared/linux/x86_64/debug/src/redis_wrapper/redis_wrapper.cpp.o", "src/redis_wrapper/redis_wrapper.cpp"],
+  "file": "src/redis_wrapper/redis_wrapper.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-fPIC", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/lsm_shared/linux/x86_64/debug/src/utils/std_file.cpp.o", "src/utils/std_file.cpp"],
+  "file": "src/utils/std_file.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-fPIC", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/lsm_shared/linux/x86_64/debug/src/utils/bloom_filter.cpp.o", "src/utils/bloom_filter.cpp"],
+  "file": "src/utils/bloom_filter.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-fPIC", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/lsm_shared/linux/x86_64/debug/src/utils/hash.cpp.o", "src/utils/hash.cpp"],
+  "file": "src/utils/hash.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-fPIC", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/lsm_shared/linux/x86_64/debug/src/utils/mmap_file.cpp.o", "src/utils/mmap_file.cpp"],
+  "file": "src/utils/mmap_file.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-fPIC", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/lsm_shared/linux/x86_64/debug/src/utils/files.cpp.o", "src/utils/files.cpp"],
+  "file": "src/utils/files.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-fPIC", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/lsm_shared/linux/x86_64/debug/src/logger/logger.cpp.o", "src/logger/logger.cpp"],
+  "file": "src/logger/logger.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-fPIC", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/lsm_shared/linux/x86_64/debug/src/iterator/iterator.cpp.o", "src/iterator/iterator.cpp"],
+  "file": "src/iterator/iterator.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-fPIC", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/lsm_shared/linux/x86_64/debug/src/config/config.cpp.o", "src/config/config.cpp"],
+  "file": "src/config/config.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-fPIC", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/lsm_shared/linux/x86_64/debug/src/wal/record.cpp.o", "src/wal/record.cpp"],
+  "file": "src/wal/record.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-fPIC", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/lsm_shared/linux/x86_64/debug/src/wal/wal.cpp.o", "src/wal/wal.cpp"],
+  "file": "src/wal/wal.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-fPIC", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/lsm_shared/linux/x86_64/debug/src/skiplist/skipList.cpp.o", "src/skiplist/skipList.cpp"],
+  "file": "src/skiplist/skipList.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-fPIC", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/lsm_shared/linux/x86_64/debug/src/sst/sst_iterator.cpp.o", "src/sst/sst_iterator.cpp"],
+  "file": "src/sst/sst_iterator.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-fPIC", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/lsm_shared/linux/x86_64/debug/src/sst/concact_iterator.cpp.o", "src/sst/concact_iterator.cpp"],
+  "file": "src/sst/concact_iterator.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-fPIC", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/lsm_shared/linux/x86_64/debug/src/sst/sst.cpp.o", "src/sst/sst.cpp"],
+  "file": "src/sst/sst.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/g/gtest/v1.17.0/fe669f042f444a6cb3a06c810a609640/include", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/test_utils/linux/x86_64/debug/test/test_utils.cpp.o", "test/test_utils.cpp"],
+  "file": "test/test_utils.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-fPIC", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-DTONILSM_EXPORT=__attribute__((visibility(\"default\")))", "-I", "/home/boki/.xmake/packages/p/pybind11/v3.0.1/8f5d512d4fdb4713bf705395b25be885/include", "-I", "/usr/include/python3.10", "-fvisibility=hidden", "-o", "build/.objs/lsm_pybind/linux/x86_64/debug/sdk/lsm_pybind.cpp.o", "sdk/lsm_pybind.cpp"],
+  "file": "sdk/lsm_pybind.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/g/gtest/v1.17.0/fe669f042f444a6cb3a06c810a609640/include", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/test_wal/linux/x86_64/debug/test/test_wal.cpp.o", "test/test_wal.cpp"],
+  "file": "test/test_wal.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/block/linux/x86_64/debug/src/block/block_iterator.cpp.o", "src/block/block_iterator.cpp"],
+  "file": "src/block/block_iterator.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/block/linux/x86_64/debug/src/block/block.cpp.o", "src/block/block.cpp"],
+  "file": "src/block/block.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/block/linux/x86_64/debug/src/block/blockmeta.cpp.o", "src/block/blockmeta.cpp"],
+  "file": "src/block/blockmeta.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/block/linux/x86_64/debug/src/block/block_cache.cpp.o", "src/block/block_cache.cpp"],
+  "file": "src/block/block_cache.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/skiplist/linux/x86_64/debug/src/skiplist/skipList.cpp.o", "src/skiplist/skipList.cpp"],
+  "file": "src/skiplist/skipList.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/memtable/linux/x86_64/debug/src/memtable/memtable.cpp.o", "src/memtable/memtable.cpp"],
+  "file": "src/memtable/memtable.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/redis/linux/x86_64/debug/src/redis_wrapper/redis_wrapper.cpp.o", "src/redis_wrapper/redis_wrapper.cpp"],
+  "file": "src/redis_wrapper/redis_wrapper.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/g/gtest/v1.17.0/fe669f042f444a6cb3a06c810a609640/include", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/test_block/linux/x86_64/debug/test/test_block.cpp.o", "test/test_block.cpp"],
+  "file": "test/test_block.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-o", "build/.objs/debug/linux/x86_64/debug/example/debug.cpp.o", "example/debug.cpp"],
+  "file": "example/debug.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/wal/linux/x86_64/debug/src/wal/record.cpp.o", "src/wal/record.cpp"],
+  "file": "src/wal/record.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/wal/linux/x86_64/debug/src/wal/wal.cpp.o", "src/wal/wal.cpp"],
+  "file": "src/wal/wal.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/utils/linux/x86_64/debug/src/utils/std_file.cpp.o", "src/utils/std_file.cpp"],
+  "file": "src/utils/std_file.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/utils/linux/x86_64/debug/src/utils/bloom_filter.cpp.o", "src/utils/bloom_filter.cpp"],
+  "file": "src/utils/bloom_filter.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/utils/linux/x86_64/debug/src/utils/hash.cpp.o", "src/utils/hash.cpp"],
+  "file": "src/utils/hash.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/utils/linux/x86_64/debug/src/utils/mmap_file.cpp.o", "src/utils/mmap_file.cpp"],
+  "file": "src/utils/mmap_file.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/utils/linux/x86_64/debug/src/utils/files.cpp.o", "src/utils/files.cpp"],
+  "file": "src/utils/files.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/g/gtest/v1.17.0/fe669f042f444a6cb3a06c810a609640/include", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/test_memtable/linux/x86_64/debug/test/test_memtable.cpp.o", "test/test_memtable.cpp"],
+  "file": "test/test_memtable.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/config/linux/x86_64/debug/src/config/config.cpp.o", "src/config/config.cpp"],
+  "file": "src/config/config.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/g/gtest/v1.17.0/fe669f042f444a6cb3a06c810a609640/include", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/test_skiplist/linux/x86_64/debug/test/test_skiplist.cpp.o", "test/test_skiplist.cpp"],
+  "file": "test/test_skiplist.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/g/gtest/v1.17.0/fe669f042f444a6cb3a06c810a609640/include", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/test_redis/linux/x86_64/debug/test/test_redis.cpp.o", "test/test_redis.cpp"],
+  "file": "test/test_redis.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/a/asio/1.36.0/6993b26c8f0d4558b334de677efa52e9/include", "-o", "build/.objs/server/linux/x86_64/debug/server/src/server.cpp.o", "server/src/server.cpp"],
+  "file": "server/src/server.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/a/asio/1.36.0/6993b26c8f0d4558b334de677efa52e9/include", "-o", "build/.objs/server/linux/x86_64/debug/server/src/handler.cpp.o", "server/src/handler.cpp"],
+  "file": "server/src/handler.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/logger/linux/x86_64/debug/src/logger/logger.cpp.o", "src/logger/logger.cpp"],
+  "file": "src/logger/logger.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-o", "build/.objs/example/linux/x86_64/debug/example/main.cpp.o", "example/main.cpp"],
+  "file": "example/main.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/g/gtest/v1.17.0/fe669f042f444a6cb3a06c810a609640/include", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/test_blockmeta/linux/x86_64/debug/test/test_blockmeta.cpp.o", "test/test_blockmeta.cpp"],
+  "file": "test/test_blockmeta.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/g/gtest/v1.17.0/fe669f042f444a6cb3a06c810a609640/include", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/test_blockmeta/linux/x86_64/debug/src/utils/hash.cpp.o", "src/utils/hash.cpp"],
+  "file": "src/utils/hash.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/g/gtest/v1.17.0/fe669f042f444a6cb3a06c810a609640/include", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/test_lsm/linux/x86_64/debug/test/test_lsm.cpp.o", "test/test_lsm.cpp"],
+  "file": "test/test_lsm.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/g/gtest/v1.17.0/fe669f042f444a6cb3a06c810a609640/include", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/test_block_cache/linux/x86_64/debug/test/test_block_cache.cpp.o", "test/test_block_cache.cpp"],
+  "file": "test/test_block_cache.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/sst/linux/x86_64/debug/src/sst/sst_iterator.cpp.o", "src/sst/sst_iterator.cpp"],
+  "file": "src/sst/sst_iterator.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/sst/linux/x86_64/debug/src/sst/concact_iterator.cpp.o", "src/sst/concact_iterator.cpp"],
+  "file": "src/sst/concact_iterator.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/sst/linux/x86_64/debug/src/sst/sst.cpp.o", "src/sst/sst.cpp"],
+  "file": "src/sst/sst.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/iterator/linux/x86_64/debug/src/iterator/iterator.cpp.o", "src/iterator/iterator.cpp"],
+  "file": "src/iterator/iterator.cpp"
+},
+{
+  "directory": "/home/boki/learn/tiny-lsm-lab",
+  "arguments": ["/usr/bin/g++", "-c", "-m64", "-g", "-O0", "-std=c++20", "-Iinclude", "-DLSM_DEBUG", "-I", "/home/boki/.xmake/packages/g/gtest/v1.17.0/fe669f042f444a6cb3a06c810a609640/include", "-I", "/home/boki/.xmake/packages/t/toml11/v4.4.0/d9b5d9555a9849b0a8e5714c4e66d566/include", "-I", "/home/boki/.xmake/packages/s/spdlog/v1.16.0/682a959367074d10b542f367ee9aa523/include", "-o", "build/.objs/test_config/linux/x86_64/debug/test/test_config.cpp.o", "test/test_config.cpp"],
+  "file": "test/test_config.cpp"
+}]
