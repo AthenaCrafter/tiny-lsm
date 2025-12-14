@@ -45,8 +45,8 @@ struct SearchItem {
   std::string key_;
   std::string value_;
   int idx_;
+  int level_;
   uint64_t tranc_id_;
-  int level_; // SST
 
   SearchItem() = default;
   SearchItem(std::string k, std::string v, int i, int l, uint64_t tranc_id)
@@ -63,10 +63,10 @@ class HeapIterator : public BaseIterator {
 public:
   HeapIterator() = default;
   HeapIterator(uint64_t max_tranc_id, bool skip_delete);
-  HeapIterator(std::vector<SearchItem> item_vec, uint64_t max_tranc_id, bool skip_delete);
+  HeapIterator(std::vector<SearchItem> &item_vec, uint64_t max_tranc_id, bool skip_delete);
   
-  pointer operator->() const;
   value_type operator*() const override;
+  pointer operator->() const;
   BaseIterator& operator++() override;
 
   bool operator==(const BaseIterator &other) const override;
@@ -84,8 +84,8 @@ private:
   void skip_by_tranc_id();  // Skip the IDs of currently invisible transactions (if transaction functionality is enabled)
 
 private:
-  std::priority_queue<SearchItem, std::vector<SearchItem>, std::greater<SearchItem>> items;
-  mutable std::shared_ptr<value_type> current;
+  std::priority_queue<SearchItem, std::vector<SearchItem>, std::greater<SearchItem>> items_;
+  mutable std::shared_ptr<value_type> current_;
   bool skip_delete_;
   uint64_t max_tranc_id_ = 0;
 };

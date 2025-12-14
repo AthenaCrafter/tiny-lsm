@@ -25,11 +25,11 @@ class MemTable {
   friend class TranContext;
   friend class HeapIterator;
 private:
-  std::shared_ptr<SkipList> current_table;
-  std::list<std::shared_ptr<SkipList>> frozen_tables;
-  size_t frozen_bytes;
-  std::shared_mutex frozen_mtx;
-  std::shared_mutex cur_mtx;
+  std::shared_ptr<SkipList> current_table_;
+  std::list<std::shared_ptr<SkipList>> frozen_tables_;
+  size_t frozen_bytes_;
+  std::shared_mutex cur_mtx_;
+  std::shared_mutex frozen_mtx_;
 
 private:
   void put_(const std::string &key, const std::string &value, uint64_t tranc_id);

@@ -19,23 +19,23 @@ namespace tiny_lsm {
 
 class BlockCache;
 
-MemTable::MemTable() : frozen_bytes(0) { current_table = std::make_shared<SkipList>(); }
+MemTable::MemTable() : frozen_bytes_(0) { current_table_ = std::make_shared<SkipList>(); }
 MemTable::~MemTable() = default;
 
 void MemTable::put_(const std::string &key, const std::string &value, uint64_t tranc_id) {
-  current_table->put(key, value, tranc_id);
+  current_table_->put(key, value, tranc_id);
 
-  long long uplimit = TomlConfig::getInstance().getLsmPerMemUnitSizeLimit();
-  if(current_table->get_size() >= uplimit) {
+  long long skiplist_uplimit = TomlConfig::getInstance().getLsmPerMemSizeLimit();
+  if(current_table_->get_size() >= skiplist_uplimit) {
     frozen_cur_table_();
   }
 }
 void MemTable::put(const std::string &key, const std::string &value, uint64_t tranc_id) {
-  std::shared_lock<std::shared_mutex> cur_lock(cur_mtx);
-  current_table->put(key, value, tranc_id);
+  std::shared_lock<std::shared_mutex> cur_lock(cur_mtx_);
+  current_table_->put(key, value, tranc_id);
 
-  long long uplimit = TomlConfig::getInstance().getLsmPerMemUnitSizeLimit();
-  if(current_table->get_size() >= uplimit) {
+  long long skiplist_uplimit = TomlConfig::getInstance().getLsmPerMemSizeLimit();
+  if(current_table_->get_size() >= skiplist_uplimit) {
     frozen_cur_table();
   }
 }
@@ -46,11 +46,11 @@ void MemTable::put_batch(const std::vector<std::pair<std::string, std::string>> 
 }
 
 SkipListIterator MemTable::cur_get_(const std::string &key, uint64_t tranc_id) {
-  return current_table->get(key, tranc_id);
+  return current_table_->get(key, tranc_id);
 }
 SkipListIterator MemTable::frozen_get_(const std::string &key, uint64_t tranc_id) {
   SkipListIterator res;
-  for(auto &frozen_table : frozen_tables) {
+  for(auto &frozen_table : frozen_tables_) {
     res = frozen_table->get(key, tranc_id);
     if(res.is_valid()) {
       return res;
@@ -66,14 +66,14 @@ SkipListIterator MemTable::get_(const std::string &key, uint64_t tranc_id) {
 SkipListIterator MemTable::get(const std::string &key, uint64_t tranc_id) {
   SkipListIterator res;
 
-  std::shared_lock<std::shared_mutex> cur_lock(cur_mtx);
+  std::shared_lock<std::shared_mutex> cur_lock(cur_mtx_);
   res = cur_get_(key, tranc_id);
   if(res.is_valid()) {
     return res;
   }
   cur_lock.unlock();
 
-  std::shared_lock<std::shared_mutex> frozen_lock(frozen_mtx);
+  std::shared_lock<std::shared_mutex> frozen_lock(frozen_mtx_);
   res = frozen_get_(key, tranc_id);
 
   return res;
@@ -85,7 +85,7 @@ std::vector<std::pair<std::string, std::optional<std::pair<std::string, uint64_t
   results.reserve(keys.size());
 
   // 先获取活跃表的锁, 如果某些键在活跃表中未找到，还需要查找冻结表
-  std::shared_lock<std::shared_mutex> cur_lock(cur_mtx);
+  std::shared_lock<std::shared_mutex> cur_lock(cur_mtx_);
   for (size_t idx = 0; idx < keys.size(); idx++) {
     auto key = keys[idx];
     auto cur_res = cur_get_(key, tranc_id);
@@ -105,7 +105,7 @@ std::vector<std::pair<std::string, std::optional<std::pair<std::string, uint64_t
   }
   cur_lock.unlock();
 
-  std::shared_lock<std::shared_mutex> frozen_lock(frozen_mtx);
+  std::shared_lock<std::shared_mutex> frozen_lock(frozen_mtx_);
   for (size_t idx = 0; idx < keys.size(); idx++) {
     if (results[idx].second.has_value()) {
       continue;
@@ -137,10 +137,10 @@ void MemTable::remove_batch(const std::vector<std::string> &keys, uint64_t tranc
 void MemTable::clear() {
   spdlog::info("MemTable--clear(): Clearing all tables");
 
-  std::unique_lock<std::shared_mutex> lock1(cur_mtx);
-  std::unique_lock<std::shared_mutex> lock2(frozen_mtx);
-  frozen_tables.clear();
-  current_table->clear();
+  std::unique_lock<std::shared_mutex> lock1(cur_mtx_);
+  std::unique_lock<std::shared_mutex> lock2(frozen_mtx_);
+  frozen_tables_.clear();
+  current_table_->clear();
 }
 
 std::shared_ptr<SST> MemTable::flush_last(SSTBuilder &builder, std::string &sst_path, size_t sst_id, std::shared_ptr<BlockCache> block_cache) {
@@ -149,21 +149,21 @@ std::shared_ptr<SST> MemTable::flush_last(SSTBuilder &builder, std::string &sst_
   uint64_t min_tranc_id = UINT64_MAX;
   uint64_t max_tranc_id = 0;
 
-  std::unique_lock<std::shared_mutex> frozen_lock(frozen_mtx);
+  std::unique_lock<std::shared_mutex> frozen_lock(frozen_mtx_);
 
-  if (frozen_tables.empty()) {
-    if (current_table->get_size() == 0) {
+  if (frozen_tables_.empty()) {
+    if (current_table_->get_size() == 0) {
       spdlog::debug("MemTable--flush_last(): Current table is empty, returning null");
       return nullptr;
     }
-    frozen_tables.push_front(current_table);
-    frozen_bytes += current_table->get_size();
-    current_table = std::make_shared<SkipList>();
+    frozen_tables_.push_front(current_table_);
+    frozen_bytes_ += current_table_->get_size();
+    current_table_ = std::make_shared<SkipList>();
   }
 
-  std::shared_ptr<SkipList> table = frozen_tables.back();
-  frozen_tables.pop_back();
-  frozen_bytes -= table->get_size();
+  std::shared_ptr<SkipList> table = frozen_tables_.back();
+  frozen_tables_.pop_back();
+  frozen_bytes_ -= table->get_size();
 
   std::vector<std::tuple<std::string, std::string, uint64_t>> flush_data = table->flush();
   for (auto &[k, v, t] : flush_data) {
@@ -171,45 +171,45 @@ std::shared_ptr<SST> MemTable::flush_last(SSTBuilder &builder, std::string &sst_
     max_tranc_id = std::max(t, max_tranc_id);
     builder.add(k, v, t);
   }
-  auto sst = builder.build(sst_id, sst_path, block_cache);
+  auto sst_ptr = builder.build(sst_id, sst_path, block_cache);
 
   spdlog::info("MemTable--flush_last(): SST{} built successfully at '{}'", sst_id, sst_path);
 
-  return sst;
+  return sst_ptr;
 }
 
 void MemTable::frozen_cur_table_() {
-  frozen_tables.insert(frozen_tables.begin(), current_table);
-  frozen_bytes += current_table->get_size();
-  current_table = std::make_shared<SkipList>();
+  frozen_tables_.insert(frozen_tables_.begin(), current_table_);
+  frozen_bytes_ += current_table_->get_size();
+  current_table_ = std::make_shared<SkipList>();
 }
 void MemTable::frozen_cur_table() {
-  std::shared_lock<std::shared_mutex> frozen_lock(frozen_mtx); // assume the operator has obtained lock current_mtx, current -> frozen
-  frozen_tables.insert(frozen_tables.begin(), current_table);
-  frozen_bytes += current_table->get_size();
-  current_table = std::make_shared<SkipList>();
+  std::shared_lock<std::shared_mutex> frozen_lock(frozen_mtx_); // assume the operator has obtained lock current_mtx, current -> frozen
+  frozen_tables_.insert(frozen_tables_.begin(), current_table_);
+  frozen_bytes_ += current_table_->get_size();
+  current_table_ = std::make_shared<SkipList>();
 }
 
 size_t MemTable::get_cur_size() {
-  std::shared_lock<std::shared_mutex> cur_lock(cur_mtx);
-  return current_table->get_size();
+  std::shared_lock<std::shared_mutex> cur_lock(cur_mtx_);
+  return current_table_->get_size();
 }
 size_t MemTable::get_frozen_size() {
-  std::shared_lock<std::shared_mutex> frozen_lock(frozen_mtx);
-  return frozen_bytes;
+  std::shared_lock<std::shared_mutex> frozen_lock(frozen_mtx_);
+  return frozen_bytes_;
 }
 size_t MemTable::get_total_size() {
-  std::shared_lock<std::shared_mutex> cur_lock(cur_mtx);
-  std::shared_lock<std::shared_mutex> frozen_lock(frozen_mtx);
+  std::shared_lock<std::shared_mutex> cur_lock(cur_mtx_);
+  std::shared_lock<std::shared_mutex> frozen_lock(frozen_mtx_);
   return get_frozen_size() + get_cur_size();
 }
 
 void MemTable::print_table_() {
   std::cout << "cur table" << std::endl;
-  current_table->print_skiplist();
+  current_table_->print_skiplist();
 
   int table_idx = 0;
-  for(auto table : frozen_tables) {
+  for(auto table : frozen_tables_) {
     std::cout << "frozen table: " << table_idx << std::endl;
     table->print_skiplist();
     table_idx++;
@@ -217,11 +217,11 @@ void MemTable::print_table_() {
 }
 
 HeapIterator MemTable::begin(uint64_t tranc_id) {
-  std::shared_lock<std::shared_mutex> cur_lock(cur_mtx);
-  std::shared_lock<std::shared_mutex> frozen_lock(frozen_mtx);
+  std::shared_lock<std::shared_mutex> cur_lock(cur_mtx_);
+  std::shared_lock<std::shared_mutex> frozen_lock(frozen_mtx_);
 
   std::vector<SearchItem> item_vec;
-  for(auto it = current_table->begin(); it != current_table->end(); ++it) {
+  for(auto it = current_table_->begin(); it != current_table_->end(); ++it) {
     if(tranc_id != 0 && it.get_tranc_id() > tranc_id) {
       continue;
     }
@@ -229,7 +229,7 @@ HeapIterator MemTable::begin(uint64_t tranc_id) {
   }
 
   int table_idx = 1;
-  for(const auto &table : frozen_tables) {
+  for(const auto &table : frozen_tables_) {
     for(auto it = table->begin(); it != table->end(); ++it) {
       if(tranc_id != 0 && it.get_tranc_id() > tranc_id) {
         continue;

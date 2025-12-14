@@ -22,7 +22,6 @@ bool SkipListIterator::operator==(const BaseIterator &other) const {
   if(other.get_type() != IteratorType::SkipListIterator) {
     return false;
   }
-  
   const SkipListIterator &node = dynamic_cast<const SkipListIterator&>(other);
   return current == node.current;
 }
