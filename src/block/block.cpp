@@ -11,32 +11,32 @@
 
 namespace tiny_lsm {
 
-Block::Block(size_t capacity) : capacity(capacity) {}
+Block::Block(size_t capacity) : capacity_(capacity) {}
 
 void Block::clear() {
-  data.clear();
-  offsets.clear();
-  last_entry_len = 0;
+  data_.clear();
+  offsets_.clear();
+  last_entry_len_ = 0;
 }
 void Block::set_capacity(size_t capacity) {
-  capacity = capacity;
+  capacity_ = capacity;
 }
 
 bool Block::add_entry(const std::string &key, const std::string &value, uint64_t tranc_id, bool force_write) {
-  size_t cur_size = data.size() + offsets.size()*2;
+  size_t cur_size = data_.size() + offsets_.size()*2;
 
-  if(!force_write && cur_size >= capacity) {
+  if(!force_write && cur_size >= capacity_) {
     return false;
   }
 
-  uint16_t cur_offset = offsets.size() == 0? 0 : offsets[offsets.size()-1] + last_entry_len;
+  uint16_t cur_offset = offsets_.size() == 0? 0 : offsets_[offsets_.size()-1] + last_entry_len_;
   
   uint16_t key_len = key.length(), value_len = value.length();
-  last_entry_len = basic_entry_len + key_len + value_len;
+  last_entry_len_ = basic_entry_len_ + key_len + value_len;
 
   // data
-  data.resize(cur_offset + last_entry_len);
-  void* dst = data.data() + cur_offset;
+  data_.resize(cur_offset + last_entry_len_);
+  void* dst = data_.data() + cur_offset;
 
   memcpy(dst, &key_len, sizeof(uint16_t)); // key_len
   dst += sizeof(uint16_t);
@@ -53,24 +53,24 @@ bool Block::add_entry(const std::string &key, const std::string &value, uint64_t
   memcpy(dst, &tranc_id, sizeof(uint16_t)); // tranc_id
 
   // offset
-  offsets.push_back(cur_offset);
+  offsets_.push_back(cur_offset);
 
   return true;
 }
 std::vector<uint8_t> Block::encode() {
   // data
-  std::vector<uint8_t> res(data);
-  res.resize(data.size() + offsets.size()*sizeof(uint16_t) + sizeof(uint16_t));
+  std::vector<uint8_t> res(data_);
+  res.resize(data_.size() + offsets_.size()*sizeof(uint16_t) + sizeof(uint16_t));
 
   // offsets
-  void *dst = res.data() + data.size();
-  for(auto &offset : offsets) {
+  void *dst = res.data() + data_.size();
+  for(auto &offset : offsets_) {
     memcpy(dst, &offset, sizeof(uint16_t));
     dst += sizeof(uint16_t);
   }
 
   // entry_num
-  uint16_t entry_num = offsets.size();
+  uint16_t entry_num = offsets_.size();
   memcpy(dst, &entry_num, sizeof(uint16_t));
   return std::move(res);
 }
@@ -93,13 +93,13 @@ std::shared_ptr<Block> Block::decode(const std::vector<uint8_t> &encoded, bool w
   std::shared_ptr<Block> res_ptr = std::make_shared<Block>();
 
   // block data
-  res_ptr->data = std::vector<uint8_t>(encoded.begin(), encoded.begin()+offset_begin);
+  res_ptr->data_ = std::vector<uint8_t>(encoded.begin(), encoded.begin()+offset_begin);
 
   // offsets
-  res_ptr->offsets = std::vector<uint16_t>(entry_num, 0);
+  res_ptr->offsets_ = std::vector<uint16_t>(entry_num, 0);
   void *src = (void*)encoded.data() + offset_begin;
   for(size_t i = 0; i < entry_num; ++i) {
-    memcpy(&res_ptr->offsets[i], src, sizeof(uint16_t));
+    memcpy(&res_ptr->offsets_[i], src, sizeof(uint16_t));
     src += sizeof(uint16_t);
   }
 
@@ -110,63 +110,63 @@ std::string Block::get_key_at(size_t offset) const {
   size_t key_len_begin = offset, key_begin = offset+sizeof(uint16_t), key_end;
   uint16_t key_len;
 
-  if(key_begin >= data.size()) {
+  if(key_begin >= data_.size()) {
     return "";
   }
 
-  memcpy(&key_len, data.data()+key_len_begin, sizeof(uint16_t));
+  memcpy(&key_len, data_.data()+key_len_begin, sizeof(uint16_t));
   key_end = key_begin + key_len;
 
-  if(key_end >= data.size()) {
+  if(key_end >= data_.size()) {
     return "";
   }
 
-  return std::string(data.begin()+key_begin, data.begin()+key_end);
+  return std::string(data_.begin()+key_begin, data_.begin()+key_end);
 }
 std::string Block::get_value_at(size_t offset) const {
   size_t key_len_begin = offset, key_begin = offset+sizeof(uint16_t), value_len_begin, value_begin, value_end;
   uint16_t key_len, value_len;
 
-  if(key_begin >= data.size()) {
+  if(key_begin >= data_.size()) {
     return "";
   }
-  memcpy(&key_len, data.data()+key_len_begin, sizeof(uint16_t));
+  memcpy(&key_len, data_.data()+key_len_begin, sizeof(uint16_t));
   value_len_begin = key_begin + key_len;
   value_begin = value_len_begin + sizeof(uint16_t);
 
-  if(value_begin >= data.size()) {
+  if(value_begin >= data_.size()) {
     return "";
   }
-  memcpy(&value_len, data.data()+value_len_begin, sizeof(uint16_t));
+  memcpy(&value_len, data_.data()+value_len_begin, sizeof(uint16_t));
   value_end = value_begin + value_len;
-  if(value_end >= data.size()) {
+  if(value_end >= data_.size()) {
     return "";
   }
 
-  return std::string(data.begin()+value_begin, data.begin()+value_end);
+  return std::string(data_.begin()+value_begin, data_.begin()+value_end);
 }
 uint64_t Block::get_tranc_id_at(size_t offset) const {
   size_t key_len_begin = offset, key_begin = offset+sizeof(uint16_t), value_len_begin, value_begin, tranc_id_begin;
   uint16_t key_len, value_len;
 
-  if(key_begin >= data.size()) {
+  if(key_begin >= data_.size()) {
     return 0;
   }
-  memcpy(&key_len, data.data()+key_len_begin, sizeof(uint16_t));
+  memcpy(&key_len, data_.data()+key_len_begin, sizeof(uint16_t));
   value_len_begin = key_begin + key_len;
   value_begin = value_len_begin + sizeof(uint16_t);
 
-  if(value_begin >= data.size()) {
+  if(value_begin >= data_.size()) {
     return 0;
   }
-  memcpy(&value_len, data.data()+value_len_begin, sizeof(uint16_t));
+  memcpy(&value_len, data_.data()+value_len_begin, sizeof(uint16_t));
   tranc_id_begin = value_begin + value_len;
-  if(tranc_id_begin >= data.size()) {
+  if(tranc_id_begin >= data_.size()) {
     return 0;
   }
 
   uint64_t tranc_id = 0;
-  memcpy(&tranc_id, data.data()+tranc_id_begin, sizeof(uint64_t));
+  memcpy(&tranc_id, data_.data()+tranc_id_begin, sizeof(uint64_t));
   return tranc_id;
 }
 Block::Entry Block::get_entry_at(size_t offset) const {
@@ -178,20 +178,20 @@ Block::Entry Block::get_entry_at(size_t offset) const {
 }
 
 std::string Block::get_first_key() {
-  if (data.empty() || offsets.empty()) {
+  if (data_.empty() || offsets_.empty()) {
     return "";
   }
   
   uint16_t key_len;
-  memcpy(&key_len, data.data(), sizeof(uint16_t));
-  std::string key(reinterpret_cast<char *>(data.data() + sizeof(uint16_t)), key_len);
+  memcpy(&key_len, data_.data(), sizeof(uint16_t));
+  std::string key(reinterpret_cast<char *>(data_.data() + sizeof(uint16_t)), key_len);
   return key;
 }
 bool Block::is_same_key(size_t idx, const std::string &target_key) const {
-  if (idx >= offsets.size()) {
+  if (idx >= offsets_.size()) {
     return false;
   }
-  return get_key_at(offsets[idx]) == target_key;
+  return get_key_at(offsets_[idx]) == target_key;
 }
 int Block::compare_key_at(size_t offset, const std::string &target) const {
   std::string key = get_key_at(offset);
@@ -207,13 +207,13 @@ int Block::adjust_idx_by_tranc_id(size_t idx, uint64_t tranc_id) {
 }
 
 size_t Block::get_offset_at(size_t idx) const {
-  if (idx >= offsets.size()) {
+  if (idx >= offsets_.size()) {
     throw std::runtime_error("idx out of offsets range");
   }
-  return offsets[idx];
+  return offsets_[idx];
 }
 std::optional<size_t> Block::get_idx_binary(const std::string &key, uint64_t tranc_id) {
-  int l = 0, r = offsets.size()-1;
+  int l = 0, r = offsets_.size()-1;
   size_t mid_idx, mid_offset;
   std::string mid_key;
 
@@ -236,12 +236,12 @@ std::optional<std::string> Block::get_value_binary(const std::string &key, uint6
   if (!idx.has_value()) {
     return std::nullopt;
   }
-  return get_value_at(offsets[*idx]);
+  return get_value_at(offsets_[*idx]);
 }
 
-bool Block::is_empty() const { return offsets.empty(); }
-size_t Block::size() const { return offsets.size(); }
-size_t Block::cur_size() const { return data.size() + offsets.size() * sizeof(uint16_t) + sizeof(uint16_t); }
+bool Block::is_empty() const { return offsets_.empty(); }
+size_t Block::size() const { return offsets_.size(); }
+size_t Block::cur_size() const { return data_.size() + offsets_.size() * sizeof(uint16_t) + sizeof(uint16_t); }
 
 std::optional<std::pair<std::shared_ptr<BlockIterator>, std::shared_ptr<BlockIterator>>>
 Block::iters_preffix(uint64_t tranc_id, const std::string &preffix) {
@@ -251,10 +251,10 @@ Block::iters_preffix(uint64_t tranc_id, const std::string &preffix) {
   std::shared_ptr<Block> this_ptr = shared_from_this();
 
   // find left side (contains)
-  l = 0; r = offsets.size()-1;
+  l = 0; r = offsets_.size()-1;
   while(l < r) {
     mid_idx = (l + r) >> 1;
-    mid_offset = offsets[mid_idx];
+    mid_offset = offsets_[mid_idx];
     mid_key = get_key_at(mid_offset);
     if(mid_key < preffix) l = mid_idx + 1;  // elements left to l is smaller than preffix
     else r = mid_idx;
@@ -262,10 +262,10 @@ Block::iters_preffix(uint64_t tranc_id, const std::string &preffix) {
   left_block_iter = std::make_shared<BlockIterator>(this_ptr, l, 0);
 
   // find right side (doesn't contains, contains's next)
-  l = 0; r = offsets.size()-1;
+  l = 0; r = offsets_.size()-1;
   while(l < r) {
     mid_idx = (l + r) >> 1;
-    mid_offset = offsets[mid_idx];
+    mid_offset = offsets_[mid_idx];
     mid_key = get_key_at(mid_offset);
     if(mid_key <= preffix) l = mid_idx + 1; // elements left to l is smaller than or equal to preffix
     else r = mid_idx;
@@ -282,10 +282,10 @@ Block::get_monotony_predicate_iters(uint64_t tranc_id, std::function<int(const s
   std::shared_ptr<Block> this_ptr = shared_from_this();
 
   // find left side (contains)
-  l = 0; r = offsets.size()-1;
+  l = 0; r = offsets_.size()-1;
   while(l < r) {
     mid_idx = (l + r) >> 1;
-    mid_offset = offsets[mid_idx];
+    mid_offset = offsets_[mid_idx];
     mid_key = get_key_at(mid_offset);
     if(predicate(mid_key) > 0) l = mid_idx + 1;  // elements left to l is smaller than preffix
     else r = mid_idx;
@@ -293,10 +293,10 @@ Block::get_monotony_predicate_iters(uint64_t tranc_id, std::function<int(const s
   left_block_iter = std::make_shared<BlockIterator>(this_ptr, l, 0);
 
   // find right side (doesn't contains, contains's next)
-  l = 0; r = offsets.size()-1;
+  l = 0; r = offsets_.size()-1;
   while(l < r) {
     mid_idx = (l + r) >> 1;
-    mid_offset = offsets[mid_idx];
+    mid_offset = offsets_[mid_idx];
     mid_key = get_key_at(mid_offset);
     if(predicate(mid_key) >= 0) l = mid_idx + 1; // elements left to l is smaller than or equal to preffix
     else r = mid_idx;
@@ -312,6 +312,6 @@ BlockIterator Block::begin(uint64_t tranc_id) {
 }
 BlockIterator Block::end() {
   std::shared_ptr<Block> ptr = shared_from_this();
-  return BlockIterator(ptr, -1, 0);
+  return BlockIterator(ptr, offsets_.size(), 0);
 }
 } // namespace tiny_lsm

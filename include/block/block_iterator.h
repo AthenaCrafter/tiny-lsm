@@ -13,14 +13,14 @@ class Block;
 
 class BlockIterator : public BaseIterator {
 private:
-  std::shared_ptr<Block> block;
-  size_t current_index;
+  std::shared_ptr<Block> block_{nullptr};
+  int32_t current_index_{-1};
   uint64_t tranc_id_;
-  mutable std::optional<value_type> cached_value;
+  mutable std::shared_ptr<value_type> current_{nullptr};
 
 private:
   void update_current() const;
-  void skip_by_tranc_id();  // 跳过当前不可见事务的id
+  void skip_by_tranc_id();
 
 public:
   BlockIterator(std::shared_ptr<Block> b, size_t index, uint64_t tranc_id);

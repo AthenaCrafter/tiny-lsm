@@ -16,11 +16,11 @@ class BlockIterator;
 class Block : public std::enable_shared_from_this<Block> {
   friend BlockIterator;
 private:
-  std::vector<uint8_t> data;
-  std::vector<uint16_t> offsets;
-  size_t capacity;
-  uint16_t last_entry_len = 0;
-  static constexpr uint16_t basic_entry_len = sizeof(uint16_t) + sizeof(uint16_t) + sizeof(uint16_t); // key_len + value_len + tranc_id_len
+  std::vector<uint8_t> data_;
+  std::vector<uint16_t> offsets_;
+  size_t capacity_;
+  uint16_t last_entry_len_ = 0;
+  static constexpr uint16_t basic_entry_len_ = sizeof(uint16_t) + sizeof(uint16_t) + sizeof(uint16_t); // key_len + value_len + tranc_id_len
   
 private:
   struct Entry {

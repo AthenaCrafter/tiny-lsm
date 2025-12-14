@@ -10,9 +10,9 @@ namespace tiny_lsm {
 class BlockMeta {
   friend class BlockMetaTest;
 public:
-  size_t offset;
-  std::string first_key;
-  std::string last_key;
+  size_t offset_;
+  std::string first_key_;
+  std::string last_key_;
 
 public:
   BlockMeta();

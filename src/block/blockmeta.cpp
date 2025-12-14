@@ -7,9 +7,9 @@
 namespace tiny_lsm {
 
 BlockMeta::BlockMeta()
-   : offset(0), first_key(""), last_key("") {}
+   : offset_(0), first_key_(""), last_key_("") {}
 BlockMeta::BlockMeta(size_t offset, const std::string &first_key, const std::string &last_key)
-   : offset(offset), first_key(first_key), last_key(last_key) {}
+   : offset_(offset), first_key_(first_key), last_key_(last_key) {}
 
 void BlockMeta::encode_meta_to_slice(std::vector<BlockMeta> &meta_entries, std::vector<uint8_t> &metadata) {
   void *dst;
@@ -24,8 +24,8 @@ void BlockMeta::encode_meta_to_slice(std::vector<BlockMeta> &meta_entries, std::
   // block entry
   uint16_t first_key_len, last_key_len, entry_len;
   for(BlockMeta &blockmeta : meta_entries) {
-    first_key_len = blockmeta.first_key.length(); 
-    last_key_len = blockmeta.last_key.length(); 
+    first_key_len = blockmeta.first_key_.length(); 
+    last_key_len = blockmeta.last_key_.length(); 
     entry_len = sizeof(uint32_t) + sizeof(uint16_t) + first_key_len + sizeof(uint16_t) + last_key_len;
 
     // change dst
@@ -33,17 +33,17 @@ void BlockMeta::encode_meta_to_slice(std::vector<BlockMeta> &meta_entries, std::
     metadata.resize(metadata.size()+entry_len);
     dst = metadata.data()+pre_len;
 
-    memcpy(dst, &blockmeta.offset, sizeof(uint32_t)); // offset
+    memcpy(dst, &blockmeta.offset_, sizeof(uint32_t)); // offset
     dst += sizeof(uint32_t);
 
     memcpy(dst, &first_key_len, sizeof(uint16_t)); // first key
     dst += sizeof(uint16_t);
-    memcpy(dst, blockmeta.first_key.data(), first_key_len);
+    memcpy(dst, blockmeta.first_key_.data(), first_key_len);
     dst += first_key_len;
 
     memcpy(dst, &last_key_len, sizeof(uint16_t)); // last key
     dst += sizeof(uint16_t);
-    memcpy(dst, blockmeta.last_key.data(), last_key_len);
+    memcpy(dst, blockmeta.last_key_.data(), last_key_len);
   }
 
   // hash
