@@ -24,10 +24,10 @@ std::optional<std::pair<SstIterator, SstIterator>> sst_iters_monotony_predicate(
   l = 0; r = sst->meta_entries.size()-1;
   while(l < r) {
     mid = (l + r) >> 1;
-    if(predicate(sst->meta_entries[mid].last_key) > 0) l = mid + 1;
+    if(predicate(sst->meta_entries[mid].last_key_) > 0) l = mid + 1;
     else r = mid;
   }
-  if(l == sst->meta_entries.size()-1 && predicate(sst->meta_entries[l].last_key) > 0) {
+  if(l == sst->meta_entries.size()-1 && predicate(sst->meta_entries[l].last_key_) > 0) {
     return std::nullopt;
   }
   head_block_idx = l;
@@ -36,10 +36,10 @@ std::optional<std::pair<SstIterator, SstIterator>> sst_iters_monotony_predicate(
   l = 0; r = sst->meta_entries.size()-1;
   while(l < r) {
     mid = (l + r + 1) >> 1;
-    if(predicate(sst->meta_entries[mid].first_key) < 0) r = mid - 1;
+    if(predicate(sst->meta_entries[mid].first_key_) < 0) r = mid - 1;
     else l = mid;
   }
-  if(l == 0 && predicate(sst->meta_entries[l].first_key) < 0) {
+  if(l == 0 && predicate(sst->meta_entries[l].first_key_) < 0) {
     return std::nullopt;
   }
   tail_block_idx = l;
@@ -54,75 +54,68 @@ std::optional<std::pair<SstIterator, SstIterator>> sst_iters_monotony_predicate(
   return std::optional<std::pair<SstIterator, SstIterator>>({head_sst_iter, tail_sst_iter});
 }
 
-SstIterator::SstIterator(std::shared_ptr<SST> sst, uint64_t tranc_id)
-    : m_sst(sst), m_block_idx(0), m_block_it(nullptr), max_tranc_id_(tranc_id) {
-  if (m_sst) {
-    seek_first();
-  }
+SstIterator::SstIterator(std::shared_ptr<SST> sst, uint64_t tranc_id) : m_sst_(sst), max_tranc_id_(tranc_id) {
+  current_ = std::make_shared<value_type>("","");
+  seek_first();
 }
-SstIterator::SstIterator(std::shared_ptr<SST> sst, const std::string &key, uint64_t tranc_id)
-    : m_sst(sst), m_block_idx(0), m_block_it(nullptr), max_tranc_id_(tranc_id) {
-  if (m_sst) {
-    seek(key);
-  }
+SstIterator::SstIterator(std::shared_ptr<SST> sst, const std::string &key, uint64_t tranc_id) : m_sst_(sst), max_tranc_id_(tranc_id) {
+  current_ = std::make_shared<value_type>("","");
+  seek(key);
 }
 
-void SstIterator::set_block_idx(size_t idx) { m_block_idx = idx; }
-void SstIterator::set_block_it(std::shared_ptr<BlockIterator> it) { m_block_it = it; }
+void SstIterator::set_block_idx(size_t idx) { m_block_idx_ = idx; }
+void SstIterator::set_block_it(std::shared_ptr<BlockIterator> it) { m_block_it_ = it; }
 
 void SstIterator::seek_first() {
-  m_block_idx = 0;
-  std::shared_ptr<Block> block_ptr = m_sst->read_block(m_block_idx);
-  m_block_it = std::make_shared<BlockIterator>(block_ptr, 0, 0);
+  m_block_idx_ = 0;
+  std::shared_ptr<Block> block_ptr = m_sst_->read_block(m_block_idx_);
+  m_block_it_ = std::make_shared<BlockIterator>(block_ptr, 0, 0);
 }
 void SstIterator::seek(const std::string &key) {
-  m_block_idx = m_sst->find_block_idx(key);
-  if(m_block_idx == -1) { // no block contains key 
+  m_block_idx_ = m_sst_->find_block_idx(key);
+  // no block contains key
+  if(m_block_idx_ == -1) {
     return;
   }
 
-  std::shared_ptr<Block> block_ptr = m_sst->read_block(m_block_idx);
-  m_block_it = std::make_shared<BlockIterator>(block_ptr, key, 0);
+  std::shared_ptr<Block> block_ptr = m_sst_->read_block(m_block_idx_);
+  m_block_it_ = std::make_shared<BlockIterator>(block_ptr, key, 0);
 }
 
-std::string SstIterator::key() {
-  if (!m_block_it) {
+std::string SstIterator::key() const {
+  if (m_block_it_ == nullptr) {
     throw std::runtime_error("Iterator is invalid");
   }
-  return (*m_block_it)->first;
+  return (*m_block_it_)->first;
 }
-std::string SstIterator::value() {
-  if (!m_block_it) {
+std::string SstIterator::value() const {
+  if (m_block_it_ == nullptr) {
     throw std::runtime_error("Iterator is invalid");
   }
-  return (*m_block_it)->second;
+  return (*m_block_it_)->second;
 }
 
 SstIterator::value_type SstIterator::operator*() const {
-  update_current();
-  if(!cached_value.has_value()) {
-    return {};
-  }
-  return cached_value.value();
+  return *current_;
 }
 SstIterator::pointer SstIterator::operator->() const {
-  update_current();
-  if(!cached_value.has_value()) {
-    return nullptr;
-  }
-  return &cached_value.value();
+  return current_.get();
 }
 BaseIterator& SstIterator::operator++() {
-  ++(*m_block_it);
+  if(m_block_it_ == nullptr) {
+    return *this;
+  }
+  ++(*m_block_it_);
   // block end, turn to next block
-  if(m_block_it->is_end()) {
-    m_block_idx++;
+  if(m_block_it_->is_end()) {
+    m_block_idx_++;
     // only has next block can change
-    if(m_block_idx < m_sst->num_blocks()) {
-      std::shared_ptr<Block> block_ptr = m_sst->read_block(m_block_idx);
-      m_block_it = std::make_shared<BlockIterator>(block_ptr, 0, 0);
+    if(m_block_idx_ < m_sst_->num_blocks()) {
+      std::shared_ptr<Block> block_ptr = m_sst_->read_block(m_block_idx_);
+      m_block_it_ = std::make_shared<BlockIterator>(block_ptr, 0, 0);
     }
   }
+  update_current();
   return *this;
 }
 
@@ -131,26 +124,26 @@ bool SstIterator::operator==(const BaseIterator &other) const {
     return false;
   }
   const SstIterator &sst_other = dynamic_cast<const SstIterator&>(other);
-  return this->m_sst == sst_other.m_sst && this->m_block_it == sst_other.m_block_it;
+  return this->m_sst_ == sst_other.m_sst_ && this->m_block_it_ == sst_other.m_block_it_;
 }
 bool SstIterator::operator!=(const BaseIterator &other) const {
   return !(*this == other);
 }
 
 IteratorType SstIterator::get_type() const { return IteratorType::SstIterator; }
-bool SstIterator::is_valid() const { return m_block_it && !m_block_it->is_end() && m_block_idx < m_sst->num_blocks(); }
-bool SstIterator::is_end() const { return !m_block_it; }
+bool SstIterator::is_valid() const { return m_block_idx_ < m_sst_->num_blocks() && !m_block_it_->is_end(); }
+bool SstIterator::is_end() const { return m_block_idx_ == m_sst_->num_blocks(); }
 
 uint64_t SstIterator::get_tranc_id() const { return max_tranc_id_; }
 
 void SstIterator::update_current() const {
-  if (!cached_value && m_block_it && !m_block_it->is_end()) {
-    cached_value = *(*m_block_it);
+  if (m_block_it_ && !m_block_it_->is_end()) {
+    current_->first = (*m_block_it_)->first;
+    current_->second = (*m_block_it_)->second;
   }
 }
 
-std::pair<HeapIterator, HeapIterator> SstIterator::merge_sst_iterator(
-  std::vector<SstIterator> iter_vec, uint64_t tranc_id) {
+std::pair<HeapIterator, HeapIterator> SstIterator::merge_sst_iterator(std::vector<SstIterator> iter_vec, uint64_t tranc_id) {
   if (iter_vec.empty()) {
     return std::make_pair(HeapIterator(), HeapIterator());
   }
@@ -158,9 +151,7 @@ std::pair<HeapIterator, HeapIterator> SstIterator::merge_sst_iterator(
   HeapIterator it_begin;
   for (auto &iter : iter_vec) {
     while (iter.is_valid() && !iter.is_end()) {
-      it_begin.items.emplace(
-          iter.key(), iter.value(), -iter.m_sst->get_sst_id(), 0,
-          tranc_id); // ! 此处的level暂时没有作用, 都作用于同一层的比较
+      it_begin.items_.emplace(iter.key(), iter.value(), -iter.m_sst_->get_sst_id(), 0, tranc_id); // 此处的level暂时没有作用, 都作用于同一层的比较
       ++iter;
     }
   }

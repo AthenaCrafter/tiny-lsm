@@ -1,6 +1,7 @@
 #pragma once
 #include "../block/block_iterator.h"
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -24,11 +25,11 @@ class SstIterator : public BaseIterator {
     std::function<int(const std::string &)> predicate);
 
 private:
-  std::shared_ptr<SST> m_sst;
-  size_t m_block_idx;
-  std::shared_ptr<BlockIterator> m_block_it;
+  std::shared_ptr<SST> m_sst_{nullptr};
+  int32_t m_block_idx_{-1};
+  std::shared_ptr<BlockIterator> m_block_it_{nullptr};
   uint64_t max_tranc_id_;
-  mutable std::optional<value_type> cached_value;
+  mutable std::shared_ptr<value_type> current_{nullptr};
 
   void update_current() const;
   void set_block_idx(size_t idx);
@@ -41,8 +42,8 @@ public:
   void seek_first();
   void seek(const std::string &key);
 
-  std::string key();
-  std::string value();
+  std::string key() const;
+  std::string value() const;
 
   value_type operator*() const override;
   pointer operator->() const;

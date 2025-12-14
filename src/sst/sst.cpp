@@ -27,8 +27,8 @@ std::shared_ptr<SST> SST::open(size_t sst_id, FileObj file, std::shared_ptr<Bloc
   if(meta_entries_num == 0) {
     std::runtime_error("fail to parse sst meta data");
   }
-  sst->first_key = sst->meta_entries[0].first_key;
-  sst->last_key = sst->meta_entries[meta_entries_num-1].last_key;
+  sst->first_key = sst->meta_entries[0].first_key_;
+  sst->last_key = sst->meta_entries[meta_entries_num-1].last_key_;
 
   return sst;
 }
@@ -75,8 +75,8 @@ std::shared_ptr<Block> SST::read_block(size_t block_idx) {
   BlockMeta blockmeta = meta_entries[block_idx];
 
   // get start and end offset of target block in block data ([start_offset, end_offset))
-  uint32_t start_offset = blockmeta.offset;
-  uint32_t end_offset = block_idx == meta_entries.size()-1? meta_block_offset : meta_entries[block_idx+1].offset;
+  uint32_t start_offset = blockmeta.offset_;
+  uint32_t end_offset = block_idx == meta_entries.size()-1? meta_block_offset : meta_entries[block_idx+1].offset_;
   std::vector<uint8_t> block_data = std::move(file.read_to_slice(start_offset, end_offset-start_offset));
 
   // decode vector<uint8_t> to get block object
@@ -88,9 +88,9 @@ int SST::find_block_idx(const std::string &key) {
   int l = 0, r = meta_entries.size()-1, mid;
   while(l <= r) {
     mid = (l + r) >> 1;
-    if(key < meta_entries[mid].first_key) {
+    if(key < meta_entries[mid].first_key_) {
       r = mid - 1;
-    } else if(meta_entries[mid].last_key < key){
+    } else if(meta_entries[mid].last_key_ < key){
       l = mid + 1;
     } else {
       return mid;
@@ -102,7 +102,7 @@ int SST::find_block_idx(const std::string &key) {
 SstIterator SST::get(const std::string &key, uint64_t tranc_id) {
   std::shared_ptr<SST> sst_ptr = shared_from_this();
   SstIterator sst_iter = SstIterator(sst_ptr, key, 0);
-  if(!sst_iter.m_block_it) {
+  if(!sst_iter.is_valid()) {
     throw std::runtime_error("Not implemented");
   }
   return sst_iter;
