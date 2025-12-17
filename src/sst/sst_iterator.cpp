@@ -55,12 +55,20 @@ std::optional<std::pair<SstIterator, SstIterator>> sst_iters_monotony_predicate(
 }
 
 SstIterator::SstIterator(std::shared_ptr<SST> sst, uint64_t tranc_id) : m_sst_(sst), max_tranc_id_(tranc_id) {
+  if(sst == nullptr) {
+    return;
+  }
   current_ = std::make_shared<value_type>("","");
   seek_first();
+  update_current();
 }
 SstIterator::SstIterator(std::shared_ptr<SST> sst, const std::string &key, uint64_t tranc_id) : m_sst_(sst), max_tranc_id_(tranc_id) {
+  if(sst == nullptr) {
+    return;
+  }
   current_ = std::make_shared<value_type>("","");
   seek(key);
+  update_current();
 }
 
 void SstIterator::set_block_idx(size_t idx) { m_block_idx_ = idx; }
@@ -131,8 +139,8 @@ bool SstIterator::operator!=(const BaseIterator &other) const {
 }
 
 IteratorType SstIterator::get_type() const { return IteratorType::SstIterator; }
-bool SstIterator::is_valid() const { return m_block_idx_ < m_sst_->num_blocks() && !m_block_it_->is_end(); }
-bool SstIterator::is_end() const { return m_block_idx_ == m_sst_->num_blocks(); }
+bool SstIterator::is_valid() const { return m_block_it_ && m_block_idx_ < m_sst_->num_blocks() && !m_block_it_->is_end(); }
+bool SstIterator::is_end() const { return !m_block_it_ || m_block_idx_ == m_sst_->num_blocks(); }
 
 uint64_t SstIterator::get_tranc_id() const { return max_tranc_id_; }
 

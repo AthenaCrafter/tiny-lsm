@@ -31,7 +31,7 @@ bool SkipListIterator::operator!=(const BaseIterator &other) const {
 
 IteratorType SkipListIterator::get_type() const { return IteratorType::SkipListIterator; }
 bool SkipListIterator::is_valid() const { return current && !current->key_.empty(); }
-bool SkipListIterator::is_end() const { return current == nullptr; }
+bool SkipListIterator::is_end() const { return !current; }
 
 std::string SkipListIterator::get_key() const { return current->key_; }
 std::string SkipListIterator::get_value() const { return current->value_; }
@@ -52,7 +52,7 @@ int SkipList::random_level() {
     num >>= 1;
     level++;
   }
-  return level > current_level? current_level : level;
+  return level >= max_level? max_level-1 : level;
 }
 
 void SkipList::put(const std::string &key, const std::string &value, uint64_t tranc_id) {

@@ -100,6 +100,7 @@ private:
   std::string last_key;
   std::vector<BlockMeta> meta_entries;
   std::vector<uint8_t> data;
+  uint32_t meta_data_size_{0};
   std::shared_ptr<BloomFilter> bloom_filter;
   uint64_t min_tranc_id_ = UINT64_MAX;
   uint64_t max_tranc_id_ = 0;

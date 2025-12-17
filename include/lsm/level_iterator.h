@@ -5,31 +5,34 @@
 #include <shared_mutex>
 
 namespace tiny_lsm {
+
 class LSMEngine;
 
-class Level_Iterator : public BaseIterator {
-public:
-  Level_Iterator() = default;
-  Level_Iterator(std::shared_ptr<LSMEngine> engine_, uint64_t max_tranc_id);
-
-  virtual BaseIterator &operator++() override;
-  virtual bool operator==(const BaseIterator &other) const override;
-  virtual bool operator!=(const BaseIterator &other) const override;
-  virtual value_type operator*() const override;
-  virtual IteratorType get_type() const override;
-  virtual uint64_t get_tranc_id() const override;
-  virtual bool is_end() const override;
-  virtual bool is_valid() const override;
-
-  BaseIterator::pointer operator->() const;
-
+class LevelIterator : public BaseIterator {
 private:
   std::shared_ptr<LSMEngine> engine_;
-  std::vector<std::shared_ptr<BaseIterator>> iter_vec;
+  std::vector<std::shared_ptr<BaseIterator>> iter_vec_;
   size_t cur_idx_;
   uint64_t max_tranc_id_;
-  mutable std::optional<value_type> cached_value; // 缓存当前值
+  mutable std::shared_ptr<value_type> current_;
   std::shared_lock<std::shared_mutex> rlock_;
+
+public:
+  LevelIterator() = default;
+  LevelIterator(std::shared_ptr<LSMEngine> engine_, uint64_t max_tranc_id);
+
+  BaseIterator::value_type operator*() const override;
+  BaseIterator::pointer operator->() const;
+  BaseIterator& operator++() override;
+
+  bool operator==(const BaseIterator &other) const override;
+  bool operator!=(const BaseIterator &other) const override;
+  
+  IteratorType get_type() const override;
+  bool is_valid() const override;
+  bool is_end() const override;
+  
+  uint64_t get_tranc_id() const override;
 
 private:
   void update_current() const;

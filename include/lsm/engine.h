@@ -15,18 +15,18 @@
 
 namespace tiny_lsm {
 
-class Level_Iterator;
+class LevelIterator;
 
 class LSMEngine : public std::enable_shared_from_this<LSMEngine> {
 public:
   std::string data_dir;
   MemTable memtable;
-  std::map<size_t, std::deque<size_t>> level_sst_ids;
-  std::unordered_map<size_t, std::shared_ptr<SST>> ssts;
   std::shared_mutex ssts_mtx;
-  std::shared_ptr<BlockCache> block_cache;
+  std::unordered_map<size_t, std::shared_ptr<SST>> ssts;
+  std::map<size_t, std::deque<size_t>> level_sst_ids;
   size_t next_sst_id = 0;
   size_t cur_max_level = 0;
+  std::shared_ptr<BlockCache> block_cache;
 
 public:
   LSMEngine(std::string path);
@@ -52,20 +52,21 @@ public:
   std::optional<std::pair<TwoMergeIterator, TwoMergeIterator>>
   lsm_iters_monotony_predicate(uint64_t tranc_id, std::function<int(const std::string &)> predicate);
 
-  Level_Iterator begin(uint64_t tranc_id);
-  Level_Iterator end();
+  LevelIterator begin(uint64_t tranc_id);
+  LevelIterator end();
 
   static size_t get_sst_size(size_t level);
 
 private:
   void get_sst_id_level(std::string path, size_t &sst_id, size_t &target_level);
   
-  void full_compact(size_t src_level);
   std::vector<std::shared_ptr<SST>> full_l0_l1_compact(std::vector<size_t> &l0_ids, std::vector<size_t> &l1_ids);
   std::vector<std::shared_ptr<SST>> full_common_compact(std::vector<size_t> &lx_ids, std::vector<size_t> &ly_ids, size_t level_y);
+  void full_compact(size_t src_level);
 
-  std::vector<std::shared_ptr<SST>> gen_sst_from_iter(BaseIterator &iter, size_t target_sst_size, size_t target_level);
+  std::vector<std::shared_ptr<SST>> gen_sst_from_iter(TwoMergeIterator& iter, size_t target_sst_size, size_t target_level);
 };
+
 
 class LSM {
 private:
@@ -76,30 +77,27 @@ public:
   LSM(std::string path);
   ~LSM();
 
-  std::optional<std::string> get(const std::string &key,
-                                 bool tranc_off = false);
-  std::vector<std::pair<std::string, std::optional<std::string>>>
-  get_batch(const std::vector<std::string> &keys);
+  std::optional<std::string> get(const std::string &key, bool tranc_off = false);
+  std::vector<std::pair<std::string, std::optional<std::string>>> get_batch(const std::vector<std::string> &keys);
 
-  void put(const std::string &key, const std::string &value,
-           bool tranc_off = false);
+  void put(const std::string &key, const std::string &value, bool tranc_off = false);
   void put_batch(const std::vector<std::pair<std::string, std::string>> &kvs);
 
   void remove(const std::string &key);
   void remove_batch(const std::vector<std::string> &keys);
 
-  using LSMIterator = Level_Iterator;
+  using LSMIterator = LevelIterator;
   LSMIterator begin(uint64_t tranc_id);
   LSMIterator end();
+  
   std::optional<std::pair<TwoMergeIterator, TwoMergeIterator>>
-  lsm_iters_monotony_predicate(
-      uint64_t tranc_id, std::function<int(const std::string &)> predicate);
+  lsm_iters_monotony_predicate(uint64_t tranc_id, std::function<int(const std::string &)> predicate);
+
   void clear();
   void flush();
   void flush_all();
 
-  std::shared_ptr<TranContext>
-  begin_tran(const IsolationLevel &isolation_level);
+  std::shared_ptr<TranContext> begin_tran(const IsolationLevel &isolation_level);
 
   void set_log_level(const std::string &level);
 };

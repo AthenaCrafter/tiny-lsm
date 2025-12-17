@@ -6,6 +6,9 @@
 #include "../../include/sst/concact_iterator.h"
 #include "../../include/sst/sst.h"
 #include "../../include/sst/sst_iterator.h"
+#include "block/block.h"
+#include "iterator/iterator.h"
+#include "lsm/two_merge_iterator.h"
 #include "spdlog/spdlog.h"
 #include <algorithm>
 #include <cstddef>
@@ -26,7 +29,7 @@ LSMEngine::LSMEngine(std::string path) : data_dir(path) {
     TomlConfig::getInstance().getLsmBlockCacheCapacity(),
     TomlConfig::getInstance().getLsmBlockCacheK());
   
-  // get all sst file
+  // get all sst file path
   std::vector<std::string> sst_file_paths;
   for (const auto& entry : std::filesystem::directory_iterator(data_dir)) {
     if (entry.is_regular_file()) {
@@ -40,8 +43,10 @@ LSMEngine::LSMEngine(std::string path) : data_dir(path) {
   for(const auto& sst_file_path : sst_file_paths) {
     get_sst_id_level(sst_file_path, cur_sst_id, cur_level);
     cur_fileobj = FileObj::open(sst_file_path, false);
+
     ssts[cur_sst_id] = SST::open(cur_sst_id, std::move(cur_fileobj), block_cache);
     level_sst_ids[cur_level].push_back(cur_sst_id);
+
     if(cur_sst_id >= next_sst_id) {
       next_sst_id = cur_sst_id + 1;
     }
@@ -49,21 +54,15 @@ LSMEngine::LSMEngine(std::string path) : data_dir(path) {
       cur_max_level = cur_level;
     }
   }
+  for(size_t i = 0; i <= cur_max_level; ++i) {
+    std::sort(level_sst_ids[i].begin(), level_sst_ids[i].end());
+  }
 }
-LSMEngine::~LSMEngine() {
-  // size_t block_size = TomlConfig::getInstance().getLsmBlockSize();
-  // SSTBuilder sstbuilder = SSTBuilder(block_size, false);
-
-  // while(memtable.get_total_size() > 0) {
-  //   size_t cur_sst_id = next_sst_id++;
-  //   std::string sst_path = std::move(get_sst_path(cur_sst_id, cur_max_level));
-  //   memtable.flush_last(sstbuilder, sst_path, cur_sst_id, nullptr);
-  // }
-}
+LSMEngine::~LSMEngine() {}
 
 std::optional<std::pair<std::string, uint64_t>> 
 LSMEngine::get_val_from_sst_(std::shared_ptr<SST> sst_ptr, const std::string &key, uint64_t tranc_id) {
-  size_t idx = sst_ptr->find_block_idx(key);
+  int32_t idx = sst_ptr->find_block_idx(key);
   if(idx == -1) {
     return std::nullopt;
   }
@@ -85,7 +84,7 @@ LSMEngine::sst_get_(const std::string &key, uint64_t tranc_id) {
     return std::nullopt;
   }
 
-  // level 0: new override old, On
+  // level = 0: new override old, On
   for(const auto& sst_id : level_sst_ids[0]) {
     sst_ptr = ssts[sst_id];
     auto res = get_val_from_sst_(sst_ptr, key, tranc_id);
@@ -94,27 +93,31 @@ LSMEngine::sst_get_(const std::string &key, uint64_t tranc_id) {
     }
   }
 
-  // >level 0: binary search in same level, Ologn
-  for(size_t i = 1; i < cur_max_level; ++i) {
-    size_t l = 0, r = level_sst_ids[i].size() - 1, mid = 0;
-    while(l < r) {
+  // level > 0: binary search in same level, Ologn
+  for(size_t i = 1; i <= cur_max_level; ++i) {
+    int32_t l = 0, r = level_sst_ids[i].size() - 1, mid = 0;
+    while(l <= r) {
       mid = (l + r) >> 1;
-      sst_ptr = ssts[mid];
-      if(key < sst_ptr->get_first_key()) {
+      sst_ptr = ssts[level_sst_ids[i][mid]];
+      auto sst_first_key = sst_ptr->get_first_key();
+      auto sst_last_key = sst_ptr->get_last_key();
+      if(key.size() < sst_first_key.size() || (key.size() == sst_first_key.size() && key < sst_first_key)) {
         r = mid - 1;
-      } else if(key > sst_ptr->get_last_key()) {
+      } else if(key.size() > sst_last_key.size() || (key.size() == sst_last_key.size() && key > sst_last_key)) {
         l = mid + 1;
       } else {
         auto res = get_val_from_sst_(sst_ptr, key, tranc_id);
         if(res.has_value()) {
-          return res;
+          return res.value().first == ""? std::nullopt : res;
         }
+        return res;
       }
     } 
   }
   
   return std::nullopt;
 }
+
 std::optional<std::pair<std::string, uint64_t>> 
 LSMEngine::get(const std::string &key, uint64_t tranc_id) {
   auto skiplist_it = memtable.get(key, tranc_id);
@@ -165,23 +168,30 @@ std::string LSMEngine::get_sst_path(size_t sst_id, size_t target_level) {
 
 uint64_t LSMEngine::flush() {
   size_t block_size = TomlConfig::getInstance().getLsmBlockSize();
-  SSTBuilder sstbuilder = SSTBuilder(block_size, false);
+  SSTBuilder sstbuilder(block_size, false);
 
   size_t cur_sst_id = next_sst_id++;
-  std::string sst_path = std::move(get_sst_path(cur_sst_id, cur_max_level));
+  std::string sst_path = std::move(get_sst_path(cur_sst_id, 0));
   
-  memtable.flush_last(sstbuilder, sst_path, cur_sst_id, nullptr);
+  ssts[cur_sst_id] = memtable.flush_last(sstbuilder, sst_path, cur_sst_id, block_cache);
+  level_sst_ids[0].push_back(cur_sst_id);
   return cur_sst_id;
 }
 
 uint64_t LSMEngine::put(const std::string &key, const std::string &value, uint64_t tranc_id) {
   memtable.put(key, value, tranc_id);
   
-  // std::shared_lock<std::shared_mutex> sst_lock(ssts_mtx);
+  std::shared_lock<std::shared_mutex> sst_lock(ssts_mtx);
+  // memtable flush
   size_t memtable_size = memtable.get_total_size();
-  long long memtable_uplimit_size = TomlConfig::getInstance().getLsmPerMemSizeLimit();
-  if(memtable_size > memtable_uplimit_size) {
+  long long memtable_uplimit = TomlConfig::getInstance().getLsmTolMemSizeLimit();
+  if(memtable_size > memtable_uplimit) {
     return flush();
+  }
+
+  // level compact
+  if(level_sst_ids[0].size() > TomlConfig::getInstance().getLsmSstLevelRatio()) {
+    full_compact(0);
   }
   return 0;
 }
@@ -204,7 +214,6 @@ void LSMEngine::clear() {
   memtable.clear();
   level_sst_ids.clear();
   ssts.clear();
-  // 清空当前文件夹的所有内容
   try {
     for (const auto &entry : std::filesystem::directory_iterator(data_dir)) {
       if (!entry.is_regular_file()) {
@@ -220,64 +229,161 @@ void LSMEngine::clear() {
 
 std::optional<std::pair<TwoMergeIterator, TwoMergeIterator>>
 LSMEngine::lsm_iters_monotony_predicate(uint64_t tranc_id, std::function<int(const std::string &)> predicate) {
-  // TODO: Lab 4.7 谓词查询
+  // TwoMergeIterator
   return std::nullopt;
 }
 
-Level_Iterator LSMEngine::begin(uint64_t tranc_id) {
-  // TODO: Lab 4.7
-  throw std::runtime_error("Not implemented");
+LevelIterator LSMEngine::begin(uint64_t tranc_id) {
+  auto self_ptr = shared_from_this();
+  return LevelIterator(self_ptr, 0);
 }
-Level_Iterator LSMEngine::end() {
-  // TODO: Lab 4.7
-  throw std::runtime_error("Not implemented");
+LevelIterator LSMEngine::end() {
+  return LevelIterator();
+}
+
+std::vector<std::shared_ptr<SST>>
+LSMEngine::full_l0_l1_compact(std::vector<size_t> &l0_ids, std::vector<size_t> &l1_ids) {
+  std::vector<SstIterator> l0_sstiter_vec;
+  std::vector<std::shared_ptr<SST>> l1_sst_vec;
+
+  // L0 - heap_iter
+  for(auto &id : l0_ids) {
+    if(ssts[id] == nullptr) {
+      continue;
+    }
+    l0_sstiter_vec.push_back(ssts[id]->begin(0));
+  }
+  auto [l0_begin, l0_end] = SstIterator::merge_sst_iterator(l0_sstiter_vec, 0);
+  std::shared_ptr<HeapIterator> l0_iter = std::make_shared<HeapIterator>(l0_begin);
+
+  // L1 - concact_iter
+  for(auto &id : l1_ids) {
+    if(ssts[id] == nullptr) {
+      continue;
+    }
+    l1_sst_vec.push_back(ssts[id]);
+  }
+  std::shared_ptr<ConcactIterator> l1_iter = std::make_shared<ConcactIterator>(l1_sst_vec, 0);
+
+  // join - two_merge_iter
+  TwoMergeIterator l0_l1_iter(l0_iter, l1_iter, 0);
+  return gen_sst_from_iter(l0_l1_iter, get_sst_size(1), 1);
+}
+std::vector<std::shared_ptr<SST>>
+LSMEngine::full_common_compact(std::vector<size_t> &lx_ids, std::vector<size_t> &ly_ids, size_t level_y) {
+  std::vector<std::shared_ptr<SST>> lx_sst_vec;
+  std::vector<std::shared_ptr<SST>> ly_sst_vec;
+
+  // Lx - concact_iter
+  for(auto &id : lx_ids) {
+    if(ssts[id] == nullptr) {
+      continue;
+    }
+    lx_sst_vec.push_back(ssts[id]);
+  }
+  std::shared_ptr<ConcactIterator> lx_iter = std::make_shared<ConcactIterator>(lx_sst_vec, 0);
+
+  // Ly - concact_iter
+  for(auto &id : ly_ids) {
+    if(ssts[id] == nullptr) {
+      continue;
+    }
+    ly_sst_vec.push_back(ssts[id]);
+  }
+  std::shared_ptr<ConcactIterator> ly_iter = std::make_shared<ConcactIterator>(ly_sst_vec, 0);
+
+  // join - two_merge_iter
+  TwoMergeIterator lx_ly_iter(lx_iter, ly_iter, 0);
+  return gen_sst_from_iter(lx_ly_iter, get_sst_size(level_y), level_y);
 }
 
 void LSMEngine::full_compact(size_t src_level) {
-  // TODO: Lab 4.5 负责完成整个 full compact
-  // ? 你可能需要控制`Compact`流程需要递归地进行
+  if(src_level < 0 || src_level > cur_max_level) {
+    return;
+  }
+
+  if(src_level == cur_max_level) {
+    cur_max_level = src_level+1;
+  }
+
+  // judge whether next level (dst level) needs compact, if so, compact next level first
+  if(src_level < cur_max_level && level_sst_ids[src_level+1].size() > TomlConfig::getInstance().getLsmSstLevelRatio()) {
+    full_compact(src_level+1);
+  }
+
+  // get sst idx for both src and dst level
+  auto &src_ids_dq = level_sst_ids[src_level];
+  auto &dst_ids_dq = level_sst_ids[src_level+1];
+  std::vector<size_t> src_ids_vec = std::vector<size_t>(src_ids_dq.begin(), src_ids_dq.end());
+  std::vector<size_t> dst_ids_vec = std::vector<size_t>(dst_ids_dq.begin(), dst_ids_dq.end());
+
+  // compact level src and dst
+  std::vector<std::shared_ptr<SST>> sst_vec;
+  if(src_level == 0) {
+    sst_vec = full_l0_l1_compact(src_ids_vec, dst_ids_vec);
+  } else { // includes cur_max_level level
+    sst_vec = full_common_compact(src_ids_vec, dst_ids_vec, src_level+1);
+  }
+
+  // clear ssts
+  for(auto &idx : src_ids_vec) {
+    ssts[idx]->del_sst();
+    ssts.erase(idx);
+  }
+  for(auto &idx : dst_ids_vec) {
+    ssts[idx]->del_sst();
+    ssts.erase(idx);
+  }
+  
+  // clear level_sst_ids
+  src_ids_dq.clear();
+  dst_ids_dq.clear();
+
+  // add to ssts
+  size_t cur_sst_id;
+  for(auto &sst : sst_vec) {
+    cur_sst_id = sst->get_sst_id();
+    ssts[cur_sst_id] = sst;
+    level_sst_ids[src_level+1].push_back(cur_sst_id);
+  }
 }
 
 std::vector<std::shared_ptr<SST>>
-LSMEngine::full_l0_l1_compact(std::vector<size_t> &l0_ids,
-                              std::vector<size_t> &l1_ids) {
-  // TODO: Lab 4.5 负责完成 l0 和 l1 的 full compact
-  return {};
-}
+LSMEngine::gen_sst_from_iter(TwoMergeIterator& iter, size_t target_sst_size, size_t target_level) {
+  std::vector<std::shared_ptr<SST>> res;
+  
+  size_t block_size = TomlConfig::getInstance().getLsmBlockSize();
+  SSTBuilder sstbuilder(block_size, false);
+  size_t cur_sst_id;
+  while(!iter.is_end()) {
+    sstbuilder.add((*iter).first, (*iter).second, 0);
+    if(sstbuilder.estimated_size() >= target_sst_size) {
+      cur_sst_id = next_sst_id++;
+      auto sst = sstbuilder.build(cur_sst_id, get_sst_path(cur_sst_id, target_level), block_cache);
+      res.push_back(sst);
+    }
+    ++iter;
+  }
 
-std::vector<std::shared_ptr<SST>>
-LSMEngine::full_common_compact(std::vector<size_t> &lx_ids,
-                               std::vector<size_t> &ly_ids, size_t level_y) {
-  // TODO: Lab 4.5 负责完成其他相邻 level 的 full compact
-
-  return {};
-}
-
-std::vector<std::shared_ptr<SST>>
-LSMEngine::gen_sst_from_iter(BaseIterator &iter, size_t target_sst_size,
-                             size_t target_level) {
-  // TODO: Lab 4.5 实现从迭代器构造新的 SST
-
-  return {};
+  if(sstbuilder.estimated_size() > 0) {
+    cur_sst_id = next_sst_id++;
+    auto sst = sstbuilder.build(cur_sst_id, get_sst_path(cur_sst_id, target_level), block_cache);
+    res.push_back(sst);
+  }
+  return res;
 }
 
 size_t LSMEngine::get_sst_size(size_t level) {
-  if (level == 0) {
-    return TomlConfig::getInstance().getLsmPerMemSizeLimit();
-  } else {
-    return TomlConfig::getInstance().getLsmPerMemSizeLimit() *
-           static_cast<size_t>(std::pow(
-               TomlConfig::getInstance().getLsmSstLevelRatio(), level));
-  }
+  return TomlConfig::getInstance().getLsmPerMemSizeLimit() *
+          static_cast<size_t>(std::pow(TomlConfig::getInstance().getLsmSstLevelRatio(), level));
 }
 
 
 LSM::LSM(std::string path): engine(std::make_shared<LSMEngine>(path)), tran_manager_(std::make_shared<TranManager>(path)) {
   // TODO: Lab 5.5 控制WAL重放与组件的初始化
 }
-
 LSM::~LSM() {
-  // flush_all();
+  flush_all();
   tran_manager_->write_tranc_id_file();
 }
 
@@ -290,44 +396,36 @@ std::optional<std::string> LSM::get(const std::string &key, bool tranc_off) {
   }
   return std::nullopt;
 }
-
-std::vector<std::pair<std::string, std::optional<std::string>>>
-LSM::get_batch(const std::vector<std::string> &keys) {
-  // 1. 获取事务ID
+std::vector<std::pair<std::string, std::optional<std::string>>> LSM::get_batch(const std::vector<std::string> &keys) {
   auto tranc_id = tran_manager_->getNextTransactionId();
 
-  // 2. 调用 engine 的批量查询接口
   auto batch_results = engine->get_batch(keys, tranc_id);
 
-  // 3. 构造最终结果
   std::vector<std::pair<std::string, std::optional<std::string>>> results;
   for (const auto &[key, value] : batch_results) {
     if (value.has_value()) {
-      results.emplace_back(key, value->first); // 提取值部分
+      results.emplace_back(key, value->first);
     } else {
-      results.emplace_back(key, std::nullopt); // 键不存在
+      results.emplace_back(key, std::nullopt);
     }
   }
 
   return results;
 }
 
-void LSM::put(const std::string &key, const std::string &value,
-              bool tranc_off) {
+void LSM::put(const std::string &key, const std::string &value, bool tranc_off) {
   auto tranc_id = tranc_off ? 0 : tran_manager_->getNextTransactionId();
   engine->put(key, value, tranc_id);
 }
-
-void LSM::put_batch(
-    const std::vector<std::pair<std::string, std::string>> &kvs) {
+void LSM::put_batch(const std::vector<std::pair<std::string, std::string>> &kvs) {
   auto tranc_id = tran_manager_->getNextTransactionId();
   engine->put_batch(kvs, tranc_id);
 }
+
 void LSM::remove(const std::string &key) {
   auto tranc_id = tran_manager_->getNextTransactionId();
   engine->remove(key, tranc_id);
 }
-
 void LSM::remove_batch(const std::vector<std::string> &keys) {
   auto tranc_id = tran_manager_->getNextTransactionId();
   engine->remove_batch(keys, tranc_id);
@@ -336,7 +434,6 @@ void LSM::remove_batch(const std::vector<std::string> &keys) {
 void LSM::clear() { engine->clear(); }
 
 void LSM::flush() { auto max_tranc_id = engine->flush(); }
-
 void LSM::flush_all() {
   while (engine->memtable.get_total_size() > 0) {
     auto max_tranc_id = engine->flush();
@@ -344,21 +441,15 @@ void LSM::flush_all() {
   }
 }
 
-LSM::LSMIterator LSM::begin(uint64_t tranc_id) {
-  return engine->begin(tranc_id);
-}
-
+LSM::LSMIterator LSM::begin(uint64_t tranc_id) { return engine->begin(tranc_id); }
 LSM::LSMIterator LSM::end() { return engine->end(); }
 
 std::optional<std::pair<TwoMergeIterator, TwoMergeIterator>>
-LSM::lsm_iters_monotony_predicate(
-    uint64_t tranc_id, std::function<int(const std::string &)> predicate) {
+LSM::lsm_iters_monotony_predicate(uint64_t tranc_id, std::function<int(const std::string &)> predicate) {
   return engine->lsm_iters_monotony_predicate(tranc_id, predicate);
 }
 
-// 开启一个事务
-std::shared_ptr<TranContext>
-LSM::begin_tran(const IsolationLevel &isolation_level) {
+std::shared_ptr<TranContext> LSM::begin_tran(const IsolationLevel &isolation_level) {
   // TODO: xx
   return {};
 }

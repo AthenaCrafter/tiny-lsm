@@ -14,6 +14,10 @@ bool operator<(const SearchItem &a, const SearchItem &b) {
     }
     return a.level_ < b.level_;
   }
+  // return a.key_ < b.key_; // 5881 < 592
+  if(a.key_.size() != b.key_.size()) {
+    return a.key_.size() < b.key_.size();
+  }
   return a.key_ < b.key_;
 }
 bool operator>(const SearchItem &a, const SearchItem &b) {
@@ -26,6 +30,9 @@ bool operator>(const SearchItem &a, const SearchItem &b) {
     }
     return a.level_ > b.level_;
   }
+  if(a.key_.size() != b.key_.size()) {
+    return a.key_.size() > b.key_.size();
+  }
   return a.key_ > b.key_;
 }
 bool operator==(const SearchItem &a, const SearchItem &b) {
@@ -34,9 +41,12 @@ bool operator==(const SearchItem &a, const SearchItem &b) {
 
 // bug: remove ""? single check tranc_id? double check
 // HeapIterator::HeapIterator() : max_tranc_id_(0), skip_delete_(true) {};
+HeapIterator::HeapIterator() {
+  current_ = std::make_shared<value_type>("","");
+}
 HeapIterator::HeapIterator(uint64_t max_tranc_id, bool skip_delete) : max_tranc_id_(max_tranc_id), skip_delete_(skip_delete) {
   current_ = std::make_shared<value_type>("","");
-};
+}
 HeapIterator::HeapIterator(std::vector<SearchItem> &item_vec, uint64_t max_tranc_id, bool skip_delete) : max_tranc_id_(max_tranc_id), skip_delete_(skip_delete) {
   current_ = std::make_shared<value_type>("","");
 

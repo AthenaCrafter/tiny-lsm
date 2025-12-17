@@ -11,30 +11,31 @@ class TwoMergeIterator : public BaseIterator {
 private:
   std::shared_ptr<BaseIterator> it_a;
   std::shared_ptr<BaseIterator> it_b;
-  bool choose_a = false;
-  mutable std::shared_ptr<value_type> current; // 用于存储当前元素
-  uint64_t max_tranc_id_ = 0;
-
-  void update_current() const;
+  uint64_t max_tranc_id_ {0};
+  mutable std::shared_ptr<value_type> current;
 
 public:
   TwoMergeIterator();
-  TwoMergeIterator(std::shared_ptr<BaseIterator> it_a,
-                   std::shared_ptr<BaseIterator> it_b, uint64_t max_tranc_id);
-  bool choose_it_a();
-  // 跳过当前不可见事务的id (如果开启了事务功能)
+  TwoMergeIterator(std::shared_ptr<BaseIterator> it_a, std::shared_ptr<BaseIterator> it_b, uint64_t max_tranc_id);
+
+  value_type operator*() const override;
+  pointer operator->() const;
+  BaseIterator& operator++() override;
+
+  bool operator==(const BaseIterator &other) const override;
+  bool operator!=(const BaseIterator &other) const override;
+
+  IteratorType get_type() const override;
+  bool is_valid() const override;
+  bool is_end() const override;
+
+  uint64_t get_tranc_id() const override;
+
   void skip_by_tranc_id();
   void skip_it_b();
+  bool choose_it_a();
 
-  virtual BaseIterator &operator++() override;
-  virtual bool operator==(const BaseIterator &other) const override;
-  virtual bool operator!=(const BaseIterator &other) const override;
-  virtual value_type operator*() const override;
-  virtual IteratorType get_type() const override;
-  virtual uint64_t get_tranc_id() const override;
-  virtual bool is_end() const override;
-  virtual bool is_valid() const override;
-
-  pointer operator->() const;
+private:
+  void update_current();
 };
 } // namespace tiny_lsm

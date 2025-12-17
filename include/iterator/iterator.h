@@ -61,7 +61,7 @@ class HeapIterator : public BaseIterator {
   friend class SstIterator;
 
 public:
-  HeapIterator() = default;
+  HeapIterator();
   HeapIterator(uint64_t max_tranc_id, bool skip_delete);
   HeapIterator(std::vector<SearchItem> &item_vec, uint64_t max_tranc_id, bool skip_delete);
   
@@ -85,9 +85,9 @@ private:
 
 private:
   std::priority_queue<SearchItem, std::vector<SearchItem>, std::greater<SearchItem>> items_;
-  mutable std::shared_ptr<value_type> current_;
-  bool skip_delete_;
-  uint64_t max_tranc_id_ = 0;
+  mutable std::shared_ptr<value_type> current_{nullptr};
+  bool skip_delete_{false};
+  uint64_t max_tranc_id_{0};
 };
 
 } // namespace tiny_lsm

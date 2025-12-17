@@ -27,7 +27,7 @@ TEST(SkipListTest, BasicOperations) {
   skipList.put("key1", "new_value", 0); // update
   EXPECT_EQ(skipList.get("key1", 0).get_value(), "new_value");
 
-  skipList.remove("key1");  //remove
+  skipList.remove("key1");
   EXPECT_FALSE(skipList.get("key1", 0).is_valid());
 }
 

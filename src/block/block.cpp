@@ -213,8 +213,8 @@ size_t Block::get_offset_at(size_t idx) const {
   return offsets_[idx];
 }
 std::optional<size_t> Block::get_idx_binary(const std::string &key, uint64_t tranc_id) {
-  int l = 0, r = offsets_.size()-1;
-  size_t mid_idx, mid_offset;
+  int l = 0, r = offsets_.size()-1, mid_idx;
+  size_t mid_offset;
   std::string mid_key;
 
   while(l <= r) {
@@ -224,7 +224,7 @@ std::optional<size_t> Block::get_idx_binary(const std::string &key, uint64_t tra
     if(mid_key == key) {
       return std::optional<size_t>(mid_idx);
     } else {
-      if(mid_key < key) l = mid_idx+1;
+      if(mid_key.size() < key.size() || (mid_key.size() == key.size() && mid_key < key)) l = mid_idx+1;
       else r = mid_idx-1; // r may be less than 0
     }
   }

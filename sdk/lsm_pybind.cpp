@@ -20,9 +20,9 @@ void bind_TwoMergeIterator(py::module &m) {
 }
 
 void bind_Level_Iterator(py::module &m) {
-  py::class_<tiny_lsm::Level_Iterator>(m, "Level_Iterator")
-      .def("__iter__", [](tiny_lsm::Level_Iterator &it) { return &it; })
-      .def("__next__", [](tiny_lsm::Level_Iterator &it) {
+  py::class_<tiny_lsm::LevelIterator>(m, "LevelIterator")
+      .def("__iter__", [](tiny_lsm::LevelIterator &it) { return &it; })
+      .def("__next__", [](tiny_lsm::LevelIterator &it) {
         if (!it.is_valid())
           throw py::stop_iteration();
         auto kv = *it;

@@ -10,13 +10,10 @@ namespace tiny_lsm {
 
 class TomlConfig {
 private:
-  std::string config_file_path_;
-
   // --- LSM Core ---
   long long lsm_tol_mem_size_limit_;
   long long lsm_per_mem_size_limit_;
   int lsm_block_size_;
-  int lsm_per_mem_unit_size_limit_;
   int lsm_sst_level_ratio_;
 
   // --- LSM Cache ---
@@ -39,16 +36,14 @@ private:
 
 private:
   void setDefaultValues();
-
-  TomlConfig(const std::string& filePath);
+  TomlConfig();
 
   // Method to load configuration from a TOML file
   // Returns true on success, false on failure (e.g., file not found, parse error)
   bool loadFromFile(const std::string& filePath);
-  bool saveToFile(const std::string& filePath);
 
 public:
-  ~TomlConfig();
+  static const TomlConfig& getInstance();
 
   long long getLsmPerMemSizeLimit() const;
   long long getLsmTolMemSizeLimit() const;
@@ -69,7 +64,5 @@ public:
 
   int getBloomFilterExpectedSize() const;
   double getBloomFilterExpectedErrorRate() const;
-
-  static const TomlConfig& getInstance(const std::string& config_path = "config.toml");
 };
 } // namespace tiny_lsm

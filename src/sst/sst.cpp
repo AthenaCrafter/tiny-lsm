@@ -88,9 +88,11 @@ int SST::find_block_idx(const std::string &key) {
   int l = 0, r = meta_entries.size()-1, mid;
   while(l <= r) {
     mid = (l + r) >> 1;
-    if(key < meta_entries[mid].first_key_) {
+    auto block_first_key = meta_entries[mid].first_key_;
+    auto block_last_key = meta_entries[mid].last_key_;
+    if(key.size() < block_first_key.size() || (key.size() == block_first_key.size() && key < block_first_key)) {
       r = mid - 1;
-    } else if(meta_entries[mid].last_key_ < key){
+    } else if(key.size() > block_last_key.size() || (key.size() == block_last_key.size() && key > block_last_key)){
       l = mid + 1;
     } else {
       return mid;
@@ -139,13 +141,13 @@ void SSTBuilder::add(const std::string &key, const std::string &value, uint64_t 
   if(first_key == "") {
     first_key = key;
   }
-  last_key = key;
-
+  
   bool res = block.add_entry(key, value, tranc_id, false);
   if(!res) {
     finish_block();
     block.add_entry(key, value, tranc_id, false);
   }
+  last_key = key;
 }
 
 void SSTBuilder::finish_block() {
@@ -163,6 +165,7 @@ void SSTBuilder::finish_block() {
   std::string block_first_key = block.get_first_key();
   meta_entries.push_back(BlockMeta(block_offset, block_first_key, last_key));
 
+  meta_data_size_ += block_first_key.size() + last_key.size() + 4 + 2 + 2;
   // prepare for new block
   block.clear();
 }
@@ -210,5 +213,7 @@ void SSTBuilder::clear() {
   last_key.clear();
 }
 
-size_t SSTBuilder::estimated_size() const { return data.size(); }
+size_t SSTBuilder::estimated_size() const { 
+  return data.size() + meta_data_size_ + 4; 
+}
 } // namespace tiny_lsm

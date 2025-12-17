@@ -52,11 +52,11 @@ struct SkipListNode {
 
 class SkipListIterator : public BaseIterator {
 private:
-  std::shared_ptr<SkipListNode> current;
-  std::shared_ptr<std::shared_lock<std::shared_mutex>> lock; // 持有读锁, 整个迭代器有效期间都持有读锁
+  std::shared_ptr<SkipListNode> current{nullptr};
+  std::shared_ptr<std::shared_lock<std::shared_mutex>> lock{nullptr}; // 持有读锁, 整个迭代器有效期间都持有读锁
   
 public:
-  SkipListIterator() : current(nullptr), lock(nullptr) {}
+  SkipListIterator() = default;
   SkipListIterator(std::shared_ptr<SkipListNode> node) : current(node), lock(nullptr) {}
   // SkipListIterator(std::shared_ptr<SkipListNode> node, std::shared_mutex &mutex): current(node), lock(std::make_shared<std::shared_lock<std::shared_mutex>>(mutex)) {}
 

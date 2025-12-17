@@ -9,25 +9,30 @@ namespace tiny_lsm {
 class ConcactIterator : public BaseIterator {
 private:
   SstIterator cur_iter;
-  size_t cur_idx; // 不是真实的sst_id, 而是在需要连接的sst数组中的索引
+  size_t cur_idx;
   std::vector<std::shared_ptr<SST>> ssts;
+  mutable std::shared_ptr<value_type> current;
   uint64_t max_tranc_id_;
 
 public:
   ConcactIterator(std::vector<std::shared_ptr<SST>> ssts, uint64_t tranc_id);
 
-  std::string key();
-  std::string value();
+  std::string key() const;
+  std::string value() const;
 
-  virtual BaseIterator &operator++() override;
-  virtual bool operator==(const BaseIterator &other) const override;
-  virtual bool operator!=(const BaseIterator &other) const override;
-  virtual value_type operator*() const override;
-  virtual IteratorType get_type() const override;
-  virtual uint64_t get_tranc_id() const override;
-  virtual bool is_end() const override;
-  virtual bool is_valid() const override;
-
+  value_type operator*() const override;
   pointer operator->() const;
+  BaseIterator& operator++() override;
+
+  bool operator==(const BaseIterator &other) const override;
+  bool operator!=(const BaseIterator &other) const override;
+
+  IteratorType get_type() const override;
+  bool is_valid() const override;
+  bool is_end() const override;
+
+  void update_current() const;
+
+  uint64_t get_tranc_id() const override;
 };
 } // namespace tiny_lsm
