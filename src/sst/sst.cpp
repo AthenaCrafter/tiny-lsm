@@ -71,6 +71,14 @@ std::shared_ptr<Block> SST::read_block(size_t block_idx) {
     return nullptr;
   }
 
+  std::shared_ptr<Block> block_ptr;
+
+  // find whether block cache has destinated block
+  block_ptr = block_cache->get(sst_id, block_idx);
+  if(block_ptr) {
+    return block_ptr;
+  }
+
   // get block meta data from metadata
   BlockMeta blockmeta = meta_entries[block_idx];
 
@@ -80,7 +88,8 @@ std::shared_ptr<Block> SST::read_block(size_t block_idx) {
   std::vector<uint8_t> block_data = std::move(file.read_to_slice(start_offset, end_offset-start_offset));
 
   // decode vector<uint8_t> to get block object
-  std::shared_ptr<Block> block_ptr = Block::decode(block_data, false);
+  block_ptr = Block::decode(block_data, false);
+  block_cache->put(sst_id, block_idx, block_ptr);
   return block_ptr;
 }
 int SST::find_block_idx(const std::string &key) {

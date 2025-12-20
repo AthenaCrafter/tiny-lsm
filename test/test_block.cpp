@@ -386,8 +386,7 @@ TEST_F(BlockTest, TrancPredicateTest) {
     results.push_back((*it)->second);
   }
 
-  std::vector<std::string> expected = {"value2", "value3", "value4", "value55",
-                                       "value6"};
+  std::vector<std::string> expected = {"value2", "value3", "value4", "value55", "value6"};
   EXPECT_EQ(results, expected);
 }
 

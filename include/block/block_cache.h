@@ -16,10 +16,9 @@ struct CacheItem {
   int sst_id;
   int block_id;
   std::shared_ptr<Block> cache_block;
-  uint64_t access_count; // 访问时间戳
+  uint64_t access_count{1};
 };
 
-// 自定义哈希函数
 struct pair_hash {
   template <class T1, class T2>
   std::size_t operator()(const std::pair<T1, T2> &p) const {
@@ -29,48 +28,36 @@ struct pair_hash {
   }
 };
 
-// 自定义相等比较函数
 struct pair_equal {
   template <class T1, class T2>
-  bool operator()(const std::pair<T1, T2> &lhs,
-                  const std::pair<T1, T2> &rhs) const {
+  bool operator()(const std::pair<T1, T2> &lhs, const std::pair<T1, T2> &rhs) const {
     return lhs.first == rhs.first && lhs.second == rhs.second;
   }
 };
 
-// 定义缓存池
 class BlockCache {
 public:
   BlockCache(size_t capacity, size_t k);
-  ~BlockCache();
+  ~BlockCache() = default;
 
-  // 获取缓存项
   std::shared_ptr<Block> get(int sst_id, int block_id);
 
-  // 插入缓存项
   void put(int sst_id, int block_id, std::shared_ptr<Block> data);
 
-  // 获取缓存命中率
   double hit_rate() const;
 
 private:
-  size_t capacity_;          // 缓存容量
-  size_t k_;                 // LRU-K 中的 K 值
-  mutable std::mutex mutex_; // 互斥锁保护缓存池
+  size_t capacity_;
+  size_t k_;
+  mutable std::mutex mutex_;
 
-  // 双向链表存储缓存项
   std::list<CacheItem> cache_list_greater_k;
   std::list<CacheItem> cache_list_less_k;
 
-  // 哈希表索引缓存项
-  std::unordered_map<std::pair<int, int>, std::list<CacheItem>::iterator,
-                     pair_hash, pair_equal>
-      cache_map_;
+  std::unordered_map<std::pair<int, int>, std::list<CacheItem>::iterator, pair_hash, pair_equal> cache_map_;
 
-  // 更新缓存项的访问时间
   void update_access_count(std::list<CacheItem>::iterator it);
 
-  // 记录请求数和命中数
   mutable size_t total_requests_ = 0;
   mutable size_t hit_requests_ = 0;
 };
