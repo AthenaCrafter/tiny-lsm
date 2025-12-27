@@ -168,7 +168,7 @@ std::string LSMEngine::get_sst_path(size_t sst_id, size_t target_level) {
 
 uint64_t LSMEngine::flush() {
   size_t block_size = TomlConfig::getInstance().getLsmBlockSize();
-  SSTBuilder sstbuilder(block_size, false);
+  SSTBuilder sstbuilder(block_size);
 
   size_t cur_sst_id = next_sst_id++;
   std::string sst_path = std::move(get_sst_path(cur_sst_id, 0));
@@ -353,7 +353,7 @@ LSMEngine::gen_sst_from_iter(TwoMergeIterator& iter, size_t target_sst_size, siz
   std::vector<std::shared_ptr<SST>> res;
   
   size_t block_size = TomlConfig::getInstance().getLsmBlockSize();
-  SSTBuilder sstbuilder(block_size, false);
+  SSTBuilder sstbuilder(block_size);
   size_t cur_sst_id;
   while(!iter.is_end()) {
     sstbuilder.add((*iter).first, (*iter).second, 0);

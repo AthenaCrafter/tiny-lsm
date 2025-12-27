@@ -10,18 +10,15 @@ using namespace ::tiny_lsm;
 class FileTest : public ::testing::Test {
 protected:
   void SetUp() override {
-    // 确保测试目录存在
     if (!std::filesystem::exists("test_data")) {
       std::filesystem::create_directory("test_data");
     }
   }
 
   void TearDown() override {
-    // 清理测试文件
     std::filesystem::remove_all("test_data");
   }
 
-  // 生成随机数据
   std::vector<uint8_t> generate_random_data(size_t size) {
     std::vector<uint8_t> data(size);
     std::random_device rd;
@@ -134,42 +131,28 @@ protected:
 //   EXPECT_EQ(read_data, data);
 // }
 
-// 综合测试布隆过滤器的功能
 TEST(BloomFilterTest, ComprehensiveTest) {
-  // 创建布隆过滤器，预期插入1000个元素，假阳性率为0.01
   BloomFilter bf(1000, 0.1);
 
-  // 添加一些键
   for (int i = 0; i < 1000; ++i) {
     bf.add("key" + std::to_string(i));
   }
 
-  // 检查存在的键
   for (int i = 0; i < 1000; ++i) {
     EXPECT_TRUE(bf.possibly_contains("key" + std::to_string(i)))
         << "Key key" << i << " should be found in the Bloom Filter";
   }
 
-  // 检查不存在的键
   int false_positives = 0;
   for (int i = 1000; i < 2000; ++i) {
     if (bf.possibly_contains("key" + std::to_string(i))) {
       ++false_positives;
     }
   }
-
-  // 计算假阳性率
   double false_positive_rate = static_cast<double>(false_positives) / 1000;
-
-  // 预期的假阳性率是0.1，允许一些误差（例如0.2）
   EXPECT_LE(false_positive_rate, 0.2)
       << "False positive rate should be less than or equal to 0.2, but got "
       << false_positive_rate;
-
-// 输出假阳性率
-#ifdef LSM_DEBUG
-  std::cout << "False positive rate: " << false_positive_rate << std::endl;
-#endif
 }
 
 int main(int argc, char **argv) {

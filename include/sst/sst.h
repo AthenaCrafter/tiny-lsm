@@ -57,20 +57,20 @@ class SST : public std::enable_shared_from_this<SST> {
 private:
   size_t sst_id;
   FileObj file;
-  std::vector<BlockMeta> meta_entries;
   uint32_t meta_block_offset;
+  std::vector<BlockMeta> meta_entries;
   std::string first_key;
   std::string last_key;
   std::shared_ptr<BlockCache> block_cache;
+  uint32_t bloom_filter_offset;
   std::shared_ptr<BloomFilter> bloom_filter;
-  uint32_t bloom_offset;
   uint64_t min_tranc_id_ = UINT64_MAX;
   uint64_t max_tranc_id_ = 0;
 
 public:
   static std::shared_ptr<SST> open(size_t sst_id, FileObj file, std::shared_ptr<BlockCache> block_cache);
   static void parse_meta_data(std::shared_ptr<SST> sst);
-  
+  static void parse_bloom_filter(std::shared_ptr<SST> sst);
   static std::shared_ptr<SST> create_sst_with_meta_only(size_t sst_id, size_t file_size, const std::string &first_key, const std::string &last_key, std::shared_ptr<BlockCache> block_cache);
   
   void del_sst();
@@ -109,7 +109,7 @@ private:
   void finish_block();
 
 public:
-  SSTBuilder(size_t block_size, bool has_bloom);
+  SSTBuilder(size_t block_size);
   void add(const std::string &key, const std::string &value, uint64_t tranc_id);
   std::shared_ptr<SST> build(size_t sst_id, const std::string &path, std::shared_ptr<BlockCache> block_cache);
   void clear();

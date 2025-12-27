@@ -19,7 +19,10 @@ std::shared_ptr<SST> SST::open(size_t sst_id, FileObj file, std::shared_ptr<Bloc
   sst->file = std::move(file);
   sst->block_cache = block_cache;
 
-  // get sst metadata in memory
+  // get sst bloom filter
+  parse_bloom_filter(sst);
+
+  // get sst metadata
   parse_meta_data(sst);
 
   // get sst first&last key
@@ -32,13 +35,24 @@ std::shared_ptr<SST> SST::open(size_t sst_id, FileObj file, std::shared_ptr<Bloc
 
   return sst;
 }
+void SST::parse_bloom_filter(std::shared_ptr<SST> sst) {
+  // get bloom filter data offset
+  std::vector<uint8_t> bloom_filter_offset_data = sst->file.read_to_slice(sst->file.size()-sizeof(uint32_t), sizeof(uint32_t));
+  memcpy(&sst->bloom_filter_offset, bloom_filter_offset_data.data(), sizeof(uint32_t));
+
+  // get bloom filter data
+  std::vector<uint8_t> bloom_filter_data = sst->file.read_to_slice(sst->bloom_filter_offset, sst->file.size()-sizeof(uint32_t)*2-sst->bloom_filter_offset);
+  
+  // get bloom filter
+  sst->bloom_filter = BloomFilter::decode(bloom_filter_data);
+}
 void SST::parse_meta_data(std::shared_ptr<SST> sst) {
   // get meta data offset
-  std::vector<uint8_t> metaoffset_data = sst->file.read_to_slice(sst->file.size()-sizeof(uint32_t), sizeof(uint32_t));
+  std::vector<uint8_t> metaoffset_data = sst->file.read_to_slice(sst->file.size()-sizeof(uint32_t)*2, sizeof(uint32_t));
   memcpy(&sst->meta_block_offset, metaoffset_data.data(), sizeof(uint32_t));
 
   // get meta data
-  std::vector<uint8_t> meta_data = sst->file.read_to_slice(sst->meta_block_offset, sst->file.size()-sizeof(uint32_t)-sst->meta_block_offset);
+  std::vector<uint8_t> meta_data = sst->file.read_to_slice(sst->meta_block_offset, sst->bloom_filter_offset-sst->meta_block_offset);
   
   // get meta entries
   sst->meta_entries = BlockMeta::decode_meta_from_slice(meta_data);
@@ -53,7 +67,9 @@ std::shared_ptr<SST> SST::create_sst_with_meta_only(size_t sst_id, size_t file_s
   sst->last_key = last_key;
   sst->meta_block_offset = 0;
   sst->block_cache = block_cache;
-
+  sst->bloom_filter = std::make_shared<BloomFilter>(
+      TomlConfig::getInstance().getBloomFilterExpectedSize(),
+      TomlConfig::getInstance().getBloomFilterExpectedErrorRate());
   return sst;
 }
 
@@ -93,7 +109,9 @@ std::shared_ptr<Block> SST::read_block(size_t block_idx) {
   return block_ptr;
 }
 int SST::find_block_idx(const std::string &key) {
-  // TODO bloom filter
+  if(!bloom_filter->possibly_contains(key)) {
+    return -1;
+  }
   int l = 0, r = meta_entries.size()-1, mid;
   while(l <= r) {
     mid = (l + r) >> 1;
@@ -131,12 +149,10 @@ std::pair<uint64_t, uint64_t> SST::get_tranc_id_range() const {
 }
 
 
-SSTBuilder::SSTBuilder(size_t block_size, bool has_bloom) : block(block_size) {
-  if (has_bloom) {
-    bloom_filter = std::make_shared<BloomFilter>(
-        TomlConfig::getInstance().getBloomFilterExpectedSize(),
-        TomlConfig::getInstance().getBloomFilterExpectedErrorRate());
-  }
+SSTBuilder::SSTBuilder(size_t block_size) : block(block_size) {
+  bloom_filter = std::make_shared<BloomFilter>(
+      TomlConfig::getInstance().getBloomFilterExpectedSize(),
+      TomlConfig::getInstance().getBloomFilterExpectedErrorRate());
   block.set_capacity(block_size);
   block.clear();
   clear();
@@ -156,6 +172,7 @@ void SSTBuilder::add(const std::string &key, const std::string &value, uint64_t 
     finish_block();
     block.add_entry(key, value, tranc_id, false);
   }
+  bloom_filter->add(key);
   last_key = key;
 }
 
@@ -184,20 +201,33 @@ std::shared_ptr<SST> SSTBuilder::build(size_t sst_id, const std::string &path, s
   
   std::shared_ptr<SST> sst_ptr = std::make_shared<SST>();
 
-  // meta data offset
+  // get meta data offset
   uint32_t meta_offset = data.size();
-
   // all meta data
   std::vector<uint8_t> meta_data;
   BlockMeta::encode_meta_to_slice(meta_entries, meta_data);
   data.reserve(data.size()+meta_data.size());
   data.insert(data.end(), meta_data.cbegin(), meta_data.cend());
 
-  // meta offset
+  // get bloom filter data offset
+  uint32_t bloom_filter_offset = data.size();
+  // bloom filter data
+  std::vector<uint8_t> bloom_filter_data;
+  bloom_filter->encode(bloom_filter_data);
+  data.reserve(data.size()+bloom_filter_data.size());
+  data.insert(data.end(), bloom_filter_data.cbegin(), bloom_filter_data.cend());
+
+  // set meta offset
   size_t pre_len = data.size();
   data.resize(data.size()+sizeof(uint32_t));
   void *dst = data.data() + pre_len;
   memcpy(dst, &meta_offset, sizeof(uint32_t));
+
+  // set bloom filter data
+  pre_len = data.size();
+  data.resize(data.size()+sizeof(uint32_t));
+  dst = data.data() + pre_len;
+  memcpy(dst, &bloom_filter_offset, sizeof(uint32_t));
 
   // sst fields
   sst_ptr->sst_id = sst_id;
