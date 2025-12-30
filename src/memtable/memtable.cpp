@@ -84,7 +84,6 @@ std::vector<std::pair<std::string, std::optional<std::pair<std::string, uint64_t
   std::vector<std::pair<std::string, std::optional<std::pair<std::string, uint64_t>>>> results;
   results.reserve(keys.size());
 
-  // 先获取活跃表的锁, 如果某些键在活跃表中未找到，还需要查找冻结表
   std::shared_lock<std::shared_mutex> cur_lock(cur_mtx_);
   for (size_t idx = 0; idx < keys.size(); idx++) {
     auto key = keys[idx];
@@ -239,7 +238,7 @@ HeapIterator MemTable::begin(uint64_t tranc_id) {
     ++table_idx;
   }
 
-  return HeapIterator(item_vec, tranc_id, true);
+  return HeapIterator(item_vec, tranc_id, false);
 }
 HeapIterator MemTable::end() {
   return HeapIterator();
