@@ -21,7 +21,7 @@ protected:
   }
 
   std::shared_ptr<SST> create_test_sst(size_t block_size, size_t num_entries) {
-    SSTBuilder builder(block_size, true);
+    SSTBuilder builder(block_size);
 
     for (size_t i = 0; i < num_entries; i++) {
       std::string key = "key" + std::to_string(i);
@@ -38,7 +38,7 @@ protected:
 };
 
 TEST_F(SSTTest, BasicWriteAndRead) {
-  SSTBuilder builder(1024, true);
+  SSTBuilder builder(1024);
   auto block_cache = std::make_shared<BlockCache>(
       TomlConfig::getInstance().getLsmBlockCacheCapacity(),
       TomlConfig::getInstance().getLsmBlockCacheK());
@@ -62,7 +62,7 @@ TEST_F(SSTTest, BasicWriteAndRead) {
 }
 
 TEST_F(SSTTest, BlockSplitting) {
-  SSTBuilder builder(64, true); // 很小的block size
+  SSTBuilder builder(64); // 很小的block size
   auto block_cache = std::make_shared<BlockCache>(
       TomlConfig::getInstance().getLsmBlockCacheCapacity(),
       TomlConfig::getInstance().getLsmBlockCacheK());
@@ -106,7 +106,7 @@ TEST_F(SSTTest, Metadata) {
 }
 
 TEST_F(SSTTest, EmptySST) {
-  SSTBuilder builder(1024, true);
+  SSTBuilder builder(1024);
   auto block_cache = std::make_shared<BlockCache>(
       TomlConfig::getInstance().getLsmBlockCacheCapacity(),
       TomlConfig::getInstance().getLsmBlockCacheK());
@@ -129,7 +129,7 @@ TEST_F(SSTTest, ReopenSST) {
 }
 
 TEST_F(SSTTest, LargeSST) {
-  SSTBuilder builder(4096, true); // 4KB blocks
+  SSTBuilder builder(4096); // 4KB blocks
   auto block_cache = std::make_shared<BlockCache>(
       TomlConfig::getInstance().getLsmBlockCacheCapacity(),
       TomlConfig::getInstance().getLsmBlockCacheK());
@@ -161,7 +161,7 @@ TEST_F(SSTTest, LargeSST) {
 }
 
 TEST_F(SSTTest, LargeSSTPredicate) {
-  SSTBuilder builder(4096, true);
+  SSTBuilder builder(4096);
   auto block_cache = std::make_shared<BlockCache>(
       TomlConfig::getInstance().getLsmBlockCacheCapacity(),
       TomlConfig::getInstance().getLsmBlockCacheK());

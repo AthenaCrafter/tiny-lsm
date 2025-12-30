@@ -20,7 +20,7 @@ private:
   std::vector<uint16_t> offsets_;
   size_t capacity_;
   uint16_t last_entry_len_ = 0;
-  static constexpr uint16_t basic_entry_len_ = sizeof(uint16_t) + sizeof(uint16_t) + sizeof(uint16_t); // key_len + value_len + tranc_id_len
+  static constexpr uint16_t basic_entry_len_ = sizeof(uint16_t) + sizeof(uint16_t) + sizeof(uint64_t); // key_len + value_len + tranc_id_len
   
 private:
   struct Entry {
@@ -37,7 +37,6 @@ private:
   bool is_same_key(size_t idx, const std::string &target_key) const;
   int compare_key_at(size_t offset, const std::string &target) const;
 
-  // 根据id的可见性调整位置
   int adjust_idx_by_tranc_id(size_t idx, uint64_t tranc_id);
 
 public:
