@@ -15,9 +15,9 @@ bool operator<(const SearchItem &a, const SearchItem &b) {
     return a.level_ < b.level_;
   }
   // return a.key_ < b.key_; // 5881 < 592
-  // if(a.key_.size() != b.key_.size()) {
-  //   return a.key_.size() < b.key_.size();
-  // }
+  if(a.key_.size() != b.key_.size()) {
+    return a.key_.size() < b.key_.size();
+  }
   return a.key_ < b.key_;
 }
 bool operator>(const SearchItem &a, const SearchItem &b) {
@@ -30,9 +30,9 @@ bool operator>(const SearchItem &a, const SearchItem &b) {
     }
     return a.level_ > b.level_;
   }
-  // if(a.key_.size() != b.key_.size()) {
-  //   return a.key_.size() > b.key_.size();
-  // }
+  if(a.key_.size() != b.key_.size()) {
+    return a.key_.size() > b.key_.size();
+  }
   return a.key_ > b.key_;
 }
 bool operator==(const SearchItem &a, const SearchItem &b) {

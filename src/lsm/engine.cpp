@@ -70,7 +70,7 @@ LSMEngine::get_val_from_sst_(std::shared_ptr<SST> sst_ptr, const std::string &ke
   if(block == nullptr) {
     return std::nullopt;
   }
-  auto value = block->get_value_binary(key, 0);
+  auto value = block->get_value_binary(key, tranc_id);
   if(!value.has_value()) {
     return std::nullopt;
   }
@@ -83,6 +83,24 @@ LSMEngine::sst_get_(const std::string &key, uint64_t tranc_id) {
   if(level_sst_ids.size() == 0) {
     return std::nullopt;
   }
+
+  // level = 0: new override old, tranc id , binary search
+  // int32_t l = 0, r = level_sst_ids[0].size() - 1, mid = 0;
+  // while(l <= r) {
+  //   mid = (l + r) >> 1;
+  //   sst_ptr = ssts[level_sst_ids[0][mid]];
+  //   if(sst_ptr->min_tranc_id_ > tranc_id) {
+  //     r = mid - 1;
+  //   } else if(sst_ptr->max_tranc_id_ < tranc_id) {
+  //     l = mid + 1;
+  //   } else {
+  //     auto res = get_val_from_sst_(sst_ptr, key, tranc_id);
+  //     if(res.has_value()) {
+  //       return res.value().first == ""? std::nullopt : res;
+  //     }
+  //     return res;
+  //   }
+  // } 
 
   // level = 0: new override old, On
   for(const auto& sst_id : level_sst_ids[0]) {
@@ -106,6 +124,9 @@ LSMEngine::sst_get_(const std::string &key, uint64_t tranc_id) {
       } else if(key.size() > sst_last_key.size() || (key.size() == sst_last_key.size() && key > sst_last_key)) {
         l = mid + 1;
       } else {
+        // if(sst_ptr->min_tranc_id_ > tranc_id || sst_ptr->max_tranc_id_ < tranc_id) {
+        //   return std::nullopt;
+        // }
         auto res = get_val_from_sst_(sst_ptr, key, tranc_id);
         if(res.has_value()) {
           return res.value().first == ""? std::nullopt : res;
@@ -450,8 +471,7 @@ LSM::lsm_iters_monotony_predicate(uint64_t tranc_id, std::function<int(const std
 }
 
 std::shared_ptr<TranContext> LSM::begin_tran(const IsolationLevel &isolation_level) {
-  // TODO: xx
-  return {};
+
 }
 
 void LSM::set_log_level(const std::string &level) { reset_log_level(level); }
