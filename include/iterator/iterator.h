@@ -62,8 +62,8 @@ class HeapIterator : public BaseIterator {
 
 public:
   HeapIterator();
-  HeapIterator(uint64_t max_tranc_id, bool skip_delete);
-  HeapIterator(std::vector<SearchItem> &item_vec, uint64_t max_tranc_id, bool skip_delete);
+  HeapIterator(uint64_t max_tranc_id);
+  HeapIterator(std::vector<SearchItem> &item_vec, uint64_t max_tranc_id);
   
   value_type operator*() const override;
   pointer operator->() const;
@@ -81,12 +81,13 @@ public:
 private:
   bool top_value_legal() const;
   void update_current() const;
-  void skip_by_tranc_id();  // Skip the IDs of currently invisible transactions (if transaction functionality is enabled)
+  void skip_delete();
+  void skip_by_tranc_id();
 
 private:
   std::priority_queue<SearchItem, std::vector<SearchItem>, std::greater<SearchItem>> items_;
   mutable std::shared_ptr<value_type> current_{nullptr};
-  bool skip_delete_{false};
+  // bool skip_delete_{false};
   uint64_t max_tranc_id_{0};
 };
 

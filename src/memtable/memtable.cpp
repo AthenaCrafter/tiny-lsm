@@ -238,7 +238,7 @@ HeapIterator MemTable::begin(uint64_t tranc_id) {
     ++table_idx;
   }
 
-  return HeapIterator(item_vec, tranc_id, false);
+  return HeapIterator(item_vec, tranc_id);
 }
 HeapIterator MemTable::end() {
   return HeapIterator();

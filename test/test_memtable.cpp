@@ -101,9 +101,9 @@ TEST(MemTableTest, MultipleFrozenTables) {
 TEST(MemTableTest, IteratorComplexOperations) {
   MemTable memtable;
 
-  memtable.put("key1", "value1", 0);
-  memtable.put("key2", "value2", 0);
-  memtable.put("key3", "value3", 0);
+  memtable.put("key1", "value1", 1);
+  memtable.put("key2", "value2", 2);
+  memtable.put("key3", "value3", 3);
 
   std::vector<std::pair<std::string, std::string>> result1;
   for (auto it = memtable.begin(0); it != memtable.end(); ++it) {
@@ -116,9 +116,9 @@ TEST(MemTableTest, IteratorComplexOperations) {
 
   memtable.frozen_cur_table();
 
-  memtable.put("key2", "value2_updated", 0);
-  memtable.remove("key1", 0);
-  memtable.put("key4", "value4", 0);
+  memtable.put("key2", "value2_updated", 4);
+  memtable.remove("key1", 5);
+  memtable.put("key4", "value4", 6);
 
   std::vector<std::pair<std::string, std::string>> result2;
   for (auto it = memtable.begin(0); it != memtable.end(); ++it) {
