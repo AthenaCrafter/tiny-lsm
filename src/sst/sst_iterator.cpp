@@ -77,7 +77,7 @@ void SstIterator::set_block_it(std::shared_ptr<BlockIterator> it) { m_block_it_ 
 void SstIterator::seek_first() {
   m_block_idx_ = 0;
   std::shared_ptr<Block> block_ptr = m_sst_->read_block(m_block_idx_);
-  m_block_it_ = std::make_shared<BlockIterator>(block_ptr, 0, 0);
+  m_block_it_ = std::make_shared<BlockIterator>(block_ptr, 0, max_tranc_id_);
 }
 void SstIterator::seek(const std::string &key) {
   m_block_idx_ = m_sst_->find_block_idx(key);
@@ -87,7 +87,7 @@ void SstIterator::seek(const std::string &key) {
   }
 
   std::shared_ptr<Block> block_ptr = m_sst_->read_block(m_block_idx_);
-  m_block_it_ = std::make_shared<BlockIterator>(block_ptr, key, 0);
+  m_block_it_ = std::make_shared<BlockIterator>(block_ptr, key, max_tranc_id_);
 }
 
 std::string SstIterator::key() const {
@@ -120,7 +120,7 @@ BaseIterator& SstIterator::operator++() {
     // only has next block can change
     if(m_block_idx_ < m_sst_->num_blocks()) {
       std::shared_ptr<Block> block_ptr = m_sst_->read_block(m_block_idx_);
-      m_block_it_ = std::make_shared<BlockIterator>(block_ptr, 0, 0);
+      m_block_it_ = std::make_shared<BlockIterator>(block_ptr, 0, max_tranc_id_);
     }
   }
   update_current();
