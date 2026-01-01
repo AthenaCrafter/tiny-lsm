@@ -40,7 +40,6 @@ public:
   std::string get_sst_path(size_t sst_id, size_t target_level);
   uint64_t flush();
 
-  // 如果触发了刷盘, 返回当前刷入sst的最大事务id
   uint64_t put(const std::string &key, const std::string &value, uint64_t tranc_id);
   uint64_t put_batch(const std::vector<std::pair<std::string, std::string>> &kvs, uint64_t tranc_id);
 

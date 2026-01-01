@@ -207,7 +207,7 @@ TEST_F(LSMTest, TrancIdTest) {
   }
   lsm.flush();
 
-  // key10-key10 再插入, 此时事务id为2
+  // key00-key10 再插入, 此时事务id为2
   for (int i = 0; i < 10; i++) {
     std::ostringstream oss_key;
     oss_key << "key" << std::setw(2) << std::setfill('0') << i;
@@ -241,35 +241,35 @@ TEST_F(LSMTest, TrancIdTest) {
   }
 }
 
-// TEST_F(LSMTest, TranContextTest) {
-//   LSM lsm(test_dir);
-//   auto tran_ctx = lsm.begin_tran(IsolationLevel::REPEATABLE_READ);
+TEST_F(LSMTest, TranContextTest) {
+  LSM lsm(test_dir);
+  auto tran_ctx = lsm.begin_tran(IsolationLevel::REPEATABLE_READ);
 
-//   tran_ctx->put("key1", "value1");
-//   tran_ctx->put("key2", "value2");
+  tran_ctx->put("key1", "value1");
+  tran_ctx->put("key2", "value2");
 
-//   auto query = lsm.get("key1");
-//   // 事务还没有提交, 应该查不到数据
-//   EXPECT_FALSE(query.has_value());
+  auto query = lsm.get("key1");
+  // 事务还没有提交, 应该查不到数据
+  EXPECT_FALSE(query.has_value());
 
-//   auto commit_res = tran_ctx->commit();
-//   EXPECT_TRUE(commit_res);
+  auto commit_res = tran_ctx->commit();
+  EXPECT_TRUE(commit_res);
 
-//   // 事务已经提交, 应该可以查到数据
-//   query = lsm.get("key1");
-//   EXPECT_EQ(query.value(), "value1");
-//   query = lsm.get("key2");
-//   EXPECT_EQ(query.value(), "value2");
+  // 事务已经提交, 应该可以查到数据
+  query = lsm.get("key1");
+  EXPECT_EQ(query.value(), "value1");
+  query = lsm.get("key2");
+  EXPECT_EQ(query.value(), "value2");
 
-//   auto tran_ctx2 = lsm.begin_tran(IsolationLevel::REPEATABLE_READ);
-//   tran_ctx2->put("key1", "value1");
-//   tran_ctx2->put("key2", "value2");
+  auto tran_ctx2 = lsm.begin_tran(IsolationLevel::REPEATABLE_READ);
+  tran_ctx2->put("key1", "value1");
+  tran_ctx2->put("key2", "value2");
 
-//   lsm.put("key2", "value22");
+  lsm.put("key2", "value22");
 
-//   commit_res = tran_ctx2->commit();
-//   EXPECT_FALSE(commit_res);
-// }
+  commit_res = tran_ctx2->commit();
+  EXPECT_FALSE(commit_res);
+}
 
 // TEST_F(LSMTest, Recover) {
 //   {
