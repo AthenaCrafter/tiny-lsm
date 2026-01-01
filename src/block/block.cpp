@@ -236,7 +236,17 @@ std::optional<std::string> Block::get_value_binary(const std::string &key, uint6
   if (!idx.has_value()) {
     return std::nullopt;
   }
-  return get_value_at(offsets_[*idx]);
+  auto value = get_value_at(offsets_[*idx]);
+  return std::make_optional(value);
+}
+std::optional<std::pair<std::string, uint64_t>> Block::get_value_tranc_binary(const std::string &key, uint64_t tranc_id) {
+  auto idx = get_idx_binary(key, tranc_id);
+  if (!idx.has_value()) {
+    return std::nullopt;
+  }
+  auto value = get_value_at(offsets_[*idx]);
+  auto trancid = get_tranc_id_at(offsets_[*idx]);
+  return std::make_optional(std::make_pair(value, trancid));
 }
 
 bool Block::is_empty() const { return offsets_.empty(); }

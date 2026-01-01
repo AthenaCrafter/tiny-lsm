@@ -55,6 +55,7 @@ public:
   size_t get_offset_at(size_t idx) const;
   std::optional<size_t> get_idx_binary(const std::string &key, uint64_t tranc_id);
   std::optional<std::string> get_value_binary(const std::string &key, uint64_t tranc_id);
+  std::optional<std::pair<std::string, uint64_t>> get_value_tranc_binary(const std::string &key, uint64_t tranc_id);
 
   bool is_empty() const;
   size_t size() const;
