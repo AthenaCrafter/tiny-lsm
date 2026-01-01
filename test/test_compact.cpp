@@ -11,7 +11,6 @@ using namespace ::tiny_lsm;
 class CompactTest : public ::testing::Test {
 protected:
   void SetUp() override {
-    // Create a temporary test directory
     test_dir = "dir_test_compact_data";
     if (std::filesystem::exists(test_dir)) {
       std::filesystem::remove_all(test_dir);
@@ -20,7 +19,6 @@ protected:
   }
 
   void TearDown() override {
-    // Clean up test directory
     if (std::filesystem::exists(test_dir)) {
       std::filesystem::remove_all(test_dir);
     }

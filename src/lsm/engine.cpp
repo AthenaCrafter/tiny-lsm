@@ -70,13 +70,17 @@ LSMEngine::get_val_from_sst_(std::shared_ptr<SST> sst_ptr, const std::string &ke
   if(block == nullptr) {
     return std::nullopt;
   }
-  return block->get_value_tranc_binary(key, tranc_id);
+  auto value = block->get_value_binary(key, tranc_id);
+  if(!value.has_value()) {
+    return std::nullopt;
+  }
+  return std::optional<std::pair<std::string, uint64_t>>({value.value(), 0});
 }
 std::optional<std::pair<std::string, uint64_t>>
 LSMEngine::sst_get_(const std::string &key, uint64_t tranc_id) {
   std::shared_ptr<SST> sst_ptr;
 
-  if(level_sst_ids.empty()) {
+  if(level_sst_ids.size() == 0) {
     return std::nullopt;
   }
 
@@ -101,9 +105,9 @@ LSMEngine::sst_get_(const std::string &key, uint64_t tranc_id) {
   // level = 0: new override old, On
   for(const auto& sst_id : level_sst_ids[0]) {
     sst_ptr = ssts[sst_id];
-    auto result = get_val_from_sst_(sst_ptr, key, tranc_id);
-    if(result.has_value()) {
-      return result.value().first == ""? std::nullopt : result;
+    auto res = get_val_from_sst_(sst_ptr, key, tranc_id);
+    if(res.has_value()) {
+      return res.value().first == ""? std::nullopt : res;
     }
   }
 
@@ -123,11 +127,11 @@ LSMEngine::sst_get_(const std::string &key, uint64_t tranc_id) {
         // if(sst_ptr->min_tranc_id_ > tranc_id || sst_ptr->max_tranc_id_ < tranc_id) {
         //   return std::nullopt;
         // }
-        auto result = get_val_from_sst_(sst_ptr, key, tranc_id);
-        if(result.has_value()) {
-          return result.value().first == ""? std::nullopt : result;
+        auto res = get_val_from_sst_(sst_ptr, key, tranc_id);
+        if(res.has_value()) {
+          return res.value().first == ""? std::nullopt : res;
         }
-        return result;
+        return res;
       }
     } 
   }
@@ -139,9 +143,11 @@ std::optional<std::pair<std::string, uint64_t>>
 LSMEngine::get(const std::string &key, uint64_t tranc_id) {
   auto skiplist_it = memtable.get(key, tranc_id);
   if(skiplist_it.is_valid()) {
-    auto value = skiplist_it.get_value();
-    auto tranc_id = skiplist_it.get_tranc_id();
-    return value == ""? std::nullopt : std::make_optional(std::make_pair(value, tranc_id));
+    std::string value = skiplist_it.get_value();
+    if(value == "") {
+      return std::nullopt;
+    }
+    return std::optional<std::pair<std::string, uint64_t>>({value, tranc_id});
   }
 
   std::shared_lock<std::shared_mutex> slock(ssts_mtx);
@@ -190,77 +196,81 @@ uint64_t LSMEngine::flush() {
   
   ssts[cur_sst_id] = memtable.flush_last(sstbuilder, sst_path, cur_sst_id, block_cache);
   level_sst_ids[0].push_back(cur_sst_id);
-  return cur_sst_id;
+  return ssts[cur_sst_id]->get_tranc_id_range().second;
 }
 
 uint64_t LSMEngine::put(const std::string &key, const std::string &value, uint64_t tranc_id) {
   memtable.put(key, value, tranc_id);
   
-  std::shared_lock<std::shared_mutex> sst_lock(ssts_mtx);
   // memtable flush
+  std::shared_lock<std::shared_mutex> sst_lock(ssts_mtx);
+  uint64_t flushed_max_tranc_id = 0;
   size_t memtable_size = memtable.get_total_size();
   long long memtable_uplimit = TomlConfig::getInstance().getLsmTolMemSizeLimit();
   if(memtable_size > memtable_uplimit) {
-    return flush();
+    flushed_max_tranc_id = flush();
   }
 
   // level compact
   if(level_sst_ids[0].size() > TomlConfig::getInstance().getLsmSstLevelRatio()) {
     full_compact(0);
   }
-  return 0;
+  return flushed_max_tranc_id;
 }
 uint64_t LSMEngine::put_batch(const std::vector<std::pair<std::string, std::string>> &kvs, uint64_t tranc_id) {
   memtable.put_batch(kvs, tranc_id);
-
-  std::shared_lock<std::shared_mutex> sst_lock(ssts_mtx);
+  
   // memtable flush
+  std::shared_lock<std::shared_mutex> sst_lock(ssts_mtx);
+  uint64_t flushed_max_tranc_id = 0;
   size_t memtable_size = memtable.get_total_size();
   long long memtable_uplimit = TomlConfig::getInstance().getLsmTolMemSizeLimit();
   if(memtable_size > memtable_uplimit) {
-    return flush();
+    flushed_max_tranc_id = flush();
   }
 
   // level compact
   if(level_sst_ids[0].size() > TomlConfig::getInstance().getLsmSstLevelRatio()) {
     full_compact(0);
   }
-  return 0;
+  return flushed_max_tranc_id;
 }
 
 uint64_t LSMEngine::remove(const std::string &key, uint64_t tranc_id) {
   memtable.remove(key, tranc_id);
-
-  std::shared_lock<std::shared_mutex> sst_lock(ssts_mtx);
+  
   // memtable flush
+  std::shared_lock<std::shared_mutex> sst_lock(ssts_mtx);
+  uint64_t flushed_max_tranc_id = 0;
   size_t memtable_size = memtable.get_total_size();
   long long memtable_uplimit = TomlConfig::getInstance().getLsmTolMemSizeLimit();
   if(memtable_size > memtable_uplimit) {
-    return flush();
+    flushed_max_tranc_id = flush();
   }
 
   // level compact
   if(level_sst_ids[0].size() > TomlConfig::getInstance().getLsmSstLevelRatio()) {
     full_compact(0);
   }
-  return 0;
+  return flushed_max_tranc_id;
 }
 uint64_t LSMEngine::remove_batch(const std::vector<std::string> &keys, uint64_t tranc_id) {
   memtable.remove_batch(keys, tranc_id);
   
-  std::shared_lock<std::shared_mutex> sst_lock(ssts_mtx);
   // memtable flush
+  std::shared_lock<std::shared_mutex> sst_lock(ssts_mtx);
+  uint64_t flushed_max_tranc_id = 0;
   size_t memtable_size = memtable.get_total_size();
   long long memtable_uplimit = TomlConfig::getInstance().getLsmTolMemSizeLimit();
   if(memtable_size > memtable_uplimit) {
-    return flush();
+    flushed_max_tranc_id = flush();
   }
 
   // level compact
   if(level_sst_ids[0].size() > TomlConfig::getInstance().getLsmSstLevelRatio()) {
     full_compact(0);
   }
-  return 0;
+  return flushed_max_tranc_id;
 }
 
 void LSMEngine::clear() {
@@ -432,7 +442,10 @@ size_t LSMEngine::get_sst_size(size_t level) {
 }
 
 
-LSM::LSM(std::string path): engine(std::make_shared<LSMEngine>(path)), tran_manager_(std::make_shared<TranManager>(path)) {
+LSM::LSM(std::string path) {
+  engine = std::make_shared<LSMEngine>(path);
+  tran_manager_ = std::make_shared<TranManager>(path);
+  tran_manager_->set_engine(engine);
   // TODO: Lab 5.5 控制WAL重放与组件的初始化
 }
 LSM::~LSM() {
@@ -468,20 +481,24 @@ std::vector<std::pair<std::string, std::optional<std::string>>> LSM::get_batch(c
 
 void LSM::put(const std::string &key, const std::string &value, bool tranc_off) {
   auto tranc_id = tranc_off ? 0 : tran_manager_->getNextTransactionId();
-  engine->put(key, value, tranc_id);
+  auto max_flushed_tranc_id = engine->put(key, value, tranc_id);
+  tran_manager_->update_max_flushed_tranc_id(max_flushed_tranc_id);
 }
 void LSM::put_batch(const std::vector<std::pair<std::string, std::string>> &kvs) {
   auto tranc_id = tran_manager_->getNextTransactionId();
-  engine->put_batch(kvs, tranc_id);
+  auto max_flushed_tranc_id = engine->put_batch(kvs, tranc_id);
+  tran_manager_->update_max_flushed_tranc_id(max_flushed_tranc_id);
 }
 
 void LSM::remove(const std::string &key) {
   auto tranc_id = tran_manager_->getNextTransactionId();
-  engine->remove(key, tranc_id);
+  auto max_flushed_tranc_id = engine->remove(key, tranc_id);
+  tran_manager_->update_max_flushed_tranc_id(max_flushed_tranc_id);
 }
 void LSM::remove_batch(const std::vector<std::string> &keys) {
   auto tranc_id = tran_manager_->getNextTransactionId();
-  engine->remove_batch(keys, tranc_id);
+  auto max_flushed_tranc_id = engine->remove_batch(keys, tranc_id);
+  tran_manager_->update_max_flushed_tranc_id(max_flushed_tranc_id);
 }
 
 void LSM::clear() { engine->clear(); }
@@ -503,7 +520,7 @@ LSM::lsm_iters_monotony_predicate(uint64_t tranc_id, std::function<int(const std
 }
 
 std::shared_ptr<TranContext> LSM::begin_tran(const IsolationLevel &isolation_level) {
-  // return tran_manager_->new_tranc(isolation_level);
+  return tran_manager_->new_tranc(isolation_level);
 }
 
 void LSM::set_log_level(const std::string &level) { reset_log_level(level); }

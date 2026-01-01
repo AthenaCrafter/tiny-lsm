@@ -30,7 +30,7 @@ LevelIterator::LevelIterator(std::shared_ptr<LSMEngine> engine, uint64_t max_tra
       item_vec.emplace_back(iter.key(), iter.value(), -sst_id, 0, iter.get_tranc_id());
     }
   }
-  std::shared_ptr<HeapIterator> l0_iter_ptr = std::make_shared<HeapIterator>(item_vec, max_tranc_id, false);
+  std::shared_ptr<HeapIterator> l0_iter_ptr = std::make_shared<HeapIterator>(item_vec, max_tranc_id);
   iter_vec_.push_back(l0_iter_ptr);
 
   // L1 and other
