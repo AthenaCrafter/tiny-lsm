@@ -39,15 +39,13 @@ bool operator==(const SearchItem &a, const SearchItem &b) {
   return a.key_ == b.key_ && a.idx_ == b.idx_  && a.tranc_id_ == b.tranc_id_;
 }
 
-// bug: remove ""? single check tranc_id? double check
-// HeapIterator::HeapIterator() : max_tranc_id_(0), skip_delete_(true) {};
 HeapIterator::HeapIterator() {
   current_ = std::make_shared<value_type>("","");
 }
-HeapIterator::HeapIterator(uint64_t max_tranc_id, bool skip_delete) : max_tranc_id_(max_tranc_id), skip_delete_(skip_delete) {
+HeapIterator::HeapIterator(uint64_t max_tranc_id) : max_tranc_id_(max_tranc_id) {
   current_ = std::make_shared<value_type>("","");
 }
-HeapIterator::HeapIterator(std::vector<SearchItem> &item_vec, uint64_t max_tranc_id, bool skip_delete) : max_tranc_id_(max_tranc_id), skip_delete_(skip_delete) {
+HeapIterator::HeapIterator(std::vector<SearchItem> &item_vec, uint64_t max_tranc_id) : max_tranc_id_(max_tranc_id) {
   current_ = std::make_shared<value_type>("","");
 
   for(auto &item : item_vec) {
@@ -55,15 +53,8 @@ HeapIterator::HeapIterator(std::vector<SearchItem> &item_vec, uint64_t max_tranc
   }
 
   while(!top_value_legal()) {
+    skip_delete();
     skip_by_tranc_id();
-    if(skip_delete) {
-      // auto &del_key = items_.top().key_;
-      auto del_key = items_.top().key_;
-      items_.pop();
-      while(!items_.empty() && items_.top().key_ == del_key) {
-        items_.pop();
-      }
-    }
   }
 
   update_current();
@@ -78,23 +69,20 @@ HeapIterator::pointer HeapIterator::operator->() const {
   return current_.get();
 }
 BaseIterator& HeapIterator::operator++() {
-  if(!items_.empty()) {
-    // remove all the searchitems whose key is equal to the top
-    auto del_key = items_.top().key_;
+  if(items_.empty()) {
+    return *this;
+  }
+    
+  // remove all search items whose key is equal to the top
+  auto del_key = items_.top().key_;
+  items_.pop();
+  while(!items_.empty() && items_.top().key_ == del_key) {
     items_.pop();
-    while(!items_.empty() && items_.top().key_ == del_key) {
-      items_.pop();
-    }
+  }
 
-    while(!top_value_legal()) {
-      skip_by_tranc_id();
-      if(skip_delete_) {
-        auto del_key = items_.top().key_; // must be ""
-        while(!items_.empty() && items_.top().key_ == del_key) {
-          items_.pop();
-        }
-      }
-    }
+  while(!top_value_legal()) {
+    skip_delete();
+    skip_by_tranc_id();
   }
   update_current();
   return *this;
@@ -124,11 +112,15 @@ bool HeapIterator::top_value_legal() const {
     return true;
   }
 
-  if(skip_delete_) {
-    return items_.top().value_.size() > 0;
+  if(items_.top().value_.size() == 0) {
+    return false;
   }
 
-  return max_tranc_id_ == 0 || items_.top().tranc_id_ <= max_tranc_id_;
+  if(max_tranc_id_ != 0 && items_.top().tranc_id_ > max_tranc_id_) {
+    return false;
+  }
+  
+  return true;
 }
 void HeapIterator::update_current() const {
   if(!items_.empty()) {
@@ -137,6 +129,16 @@ void HeapIterator::update_current() const {
   } else {
     current_->first = "";
     current_->second = "";
+  }
+}
+void HeapIterator::skip_delete() {
+  while(!items_.empty() && items_.top().value_.empty()) {
+    // auto &del_key = items_.top().key_;
+    auto del_key = items_.top().key_;
+    items_.pop();
+    while(!items_.empty() && items_.top().key_ == del_key) {
+      items_.pop();
+    }
   }
 }
 void HeapIterator::skip_by_tranc_id() {

@@ -194,52 +194,52 @@ TEST_F(LSMTest, Persistence) {
 //   EXPECT_EQ(actual_keys, expected_keys);
 // }
 
-// TEST_F(LSMTest, TrancIdTest) {
-//   // 注意是 LSMEngine 而不是 LSM 因为 LSMEngine 才能手动控制事务id
-//   LSMEngine lsm(test_dir);
+TEST_F(LSMTest, TrancIdTest) {
+  // LSMEngine 才能手动控制事务id
+  LSMEngine lsm(test_dir);
 
-//   // key00-key20 先插入, 此时事务id为1
-//   for (int i = 0; i < 20; i++) {
-//     std::ostringstream oss_key;
-//     oss_key << "key" << std::setw(2) << std::setfill('0') << i;
-//     std::string key = oss_key.str();
-//     lsm.put(key, "tranc1", 1);
-//   }
-//   lsm.flush();
+  // key00-key20 先插入, 此时事务id为1
+  for (int i = 0; i < 20; i++) {
+    std::ostringstream oss_key;
+    oss_key << "key" << std::setw(2) << std::setfill('0') << i;
+    std::string key = oss_key.str();
+    lsm.put(key, "tranc1", 1);
+  }
+  lsm.flush();
 
-//   // key10-key10 再插入, 此时事务id为2
-//   for (int i = 0; i < 10; i++) {
-//     std::ostringstream oss_key;
-//     oss_key << "key" << std::setw(2) << std::setfill('0') << i;
-//     std::string key = oss_key.str();
-//     lsm.put(key, "tranc2", 2);
-//   }
+  // key10-key10 再插入, 此时事务id为2
+  for (int i = 0; i < 10; i++) {
+    std::ostringstream oss_key;
+    oss_key << "key" << std::setw(2) << std::setfill('0') << i;
+    std::string key = oss_key.str();
+    lsm.put(key, "tranc2", 2);
+  }
 
-//   // 在事务id为1时进行遍历, 事务id为2的记录是不可见的
-//   for (int i = 0; i < 20; i++) {
-//     std::ostringstream oss_key;
-//     oss_key << "key" << std::setw(2) << std::setfill('0') << i;
-//     std::string key = oss_key.str();
+  // 在事务id为1时进行遍历, 事务id为2的记录是不可见的
+  for (int i = 0; i < 20; i++) {
+    std::ostringstream oss_key;
+    oss_key << "key" << std::setw(2) << std::setfill('0') << i;
+    std::string key = oss_key.str();
 
-//     auto res = lsm.get(key, 1);
+    auto res = lsm.get(key, 1);
 
-//     EXPECT_EQ(res.value().first, "tranc1");
-//   }
+    EXPECT_EQ(res.value().first, "tranc1");
+  }
 
-//   // 在事务id为2时进行遍历, 事务id为2的记录现在是可见的了
-//   for (int i = 0; i < 20; i++) {
-//     std::ostringstream oss_key;
-//     oss_key << "key" << std::setw(2) << std::setfill('0') << i;
-//     std::string key = oss_key.str();
+  // 在事务id为2时进行遍历, 事务id为2的记录现在是可见的了
+  for (int i = 0; i < 20; i++) {
+    std::ostringstream oss_key;
+    oss_key << "key" << std::setw(2) << std::setfill('0') << i;
+    std::string key = oss_key.str();
 
-//     auto res = lsm.get(key, 2);
-//     if (i < 10) {
-//       EXPECT_EQ(res.value().first, "tranc2");
-//     } else {
-//       EXPECT_EQ(res.value().first, "tranc1");
-//     }
-//   }
-// }
+    auto res = lsm.get(key, 2);
+    if (i < 10) {
+      EXPECT_EQ(res.value().first, "tranc2");
+    } else {
+      EXPECT_EQ(res.value().first, "tranc1");
+    }
+  }
+}
 
 // TEST_F(LSMTest, TranContextTest) {
 //   LSM lsm(test_dir);

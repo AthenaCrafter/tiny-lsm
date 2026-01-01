@@ -50,7 +50,7 @@ bool Block::add_entry(const std::string &key, const std::string &value, uint64_t
   memcpy(dst, value.data(), value.length()); // value
   dst += value.length();
 
-  memcpy(dst, &tranc_id, sizeof(uint16_t)); // tranc_id
+  memcpy(dst, &tranc_id, sizeof(uint64_t)); // tranc_id
 
   // offset
   offsets_.push_back(cur_offset);
@@ -198,12 +198,50 @@ int Block::compare_key_at(size_t offset, const std::string &target) const {
   return key.compare(target);
 }
 
-// 相同的key连续分布, 且相同的key的事务id从大到小排布
-// 这里的逻辑是找到最接近 tranc_id 的键值对的索引位置
 int Block::adjust_idx_by_tranc_id(size_t idx, uint64_t tranc_id) {
-  // TODO Lab3.1 不需要在Lab3.1中实现, 只是进行标记,
-  // ? 后续实现事务后需要更新这里的实现
-  return -1;
+  size_t cur_offset = get_offset_at(idx);
+  std::string key = get_key_at(cur_offset), cur_key = "";
+  uint64_t cur_tranc_id = get_tranc_id_at(cur_offset);
+
+  if(tranc_id == 0) {
+    if (idx >= 1) {
+      do {
+        --idx;
+        cur_offset = get_offset_at(idx);
+        cur_key = get_key_at(cur_offset);
+      } while(idx >= 0 && key == cur_key);
+      ++idx;
+    }
+    return idx;
+  }
+
+  if(cur_tranc_id == tranc_id) {
+    return idx;
+  }
+
+  if(cur_tranc_id > tranc_id) {
+    while(key == cur_key && tranc_id < cur_tranc_id) {
+      ++idx;
+      cur_offset = get_offset_at(idx);
+      cur_key = get_key_at(cur_offset);
+      cur_tranc_id = get_tranc_id_at(cur_offset);
+    }
+    if(key == cur_key && tranc_id >= cur_tranc_id) {
+      return idx;
+    }
+    return -1;
+  }
+
+  while(key == cur_key && tranc_id > cur_tranc_id) {
+    --idx;
+    cur_offset = get_offset_at(idx);
+    cur_key = get_key_at(cur_offset);
+    cur_tranc_id = get_tranc_id_at(cur_offset);
+  }
+  if(key == cur_key && tranc_id == cur_tranc_id) {
+    return idx;
+  }
+  return --idx;
 }
 
 size_t Block::get_offset_at(size_t idx) const {
@@ -222,13 +260,16 @@ std::optional<size_t> Block::get_idx_binary(const std::string &key, uint64_t tra
     mid_offset = get_offset_at(mid_idx);
     mid_key = get_key_at(mid_offset);
     if(mid_key == key) {
+      mid_idx = adjust_idx_by_tranc_id(mid_idx, tranc_id);
+      if(mid_idx == -1) {
+        return std::nullopt;
+      }
       return std::optional<size_t>(mid_idx);
     } else {
       if(mid_key.size() < key.size() || (mid_key.size() == key.size() && mid_key < key)) l = mid_idx+1;
       else r = mid_idx-1; // r may be less than 0
     }
   }
-
   return std::nullopt;
 }
 std::optional<std::string> Block::get_value_binary(const std::string &key, uint64_t tranc_id) {
@@ -318,7 +359,7 @@ Block::get_monotony_predicate_iters(uint64_t tranc_id, std::function<int(const s
 
 BlockIterator Block::begin(uint64_t tranc_id) {
   std::shared_ptr<Block> ptr = shared_from_this();
-  return BlockIterator(ptr, 0, 0);
+  return BlockIterator(ptr, 0, tranc_id);
 }
 BlockIterator Block::end() {
   std::shared_ptr<Block> ptr = shared_from_this();

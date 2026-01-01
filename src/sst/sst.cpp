@@ -19,6 +19,9 @@ std::shared_ptr<SST> SST::open(size_t sst_id, FileObj file, std::shared_ptr<Bloc
   sst->file = std::move(file);
   sst->block_cache = block_cache;
 
+  // get sst tranc info
+  parse_tranc_info(sst);
+
   // get sst bloom filter
   parse_bloom_filter(sst);
 
@@ -35,20 +38,27 @@ std::shared_ptr<SST> SST::open(size_t sst_id, FileObj file, std::shared_ptr<Bloc
 
   return sst;
 }
+void SST::parse_tranc_info(std::shared_ptr<SST> sst) {
+  std::vector<uint8_t> max_tranc_offset_data = sst->file.read_to_slice(sst->file.size()-sizeof(uint64_t), sizeof(uint64_t));
+  memcpy(&sst->max_tranc_id_, max_tranc_offset_data.data(), sizeof(uint64_t));
+
+  std::vector<uint8_t> min_tranc_offset_data = sst->file.read_to_slice(sst->file.size()-sizeof(uint64_t)*2, sizeof(uint64_t));
+  memcpy(&sst->min_tranc_id_, min_tranc_offset_data.data(), sizeof(uint64_t));
+}
 void SST::parse_bloom_filter(std::shared_ptr<SST> sst) {
   // get bloom filter data offset
-  std::vector<uint8_t> bloom_filter_offset_data = sst->file.read_to_slice(sst->file.size()-sizeof(uint32_t), sizeof(uint32_t));
+  std::vector<uint8_t> bloom_filter_offset_data = sst->file.read_to_slice(sst->file.size()-sizeof(uint64_t)*2-sizeof(uint32_t), sizeof(uint32_t));
   memcpy(&sst->bloom_filter_offset, bloom_filter_offset_data.data(), sizeof(uint32_t));
 
   // get bloom filter data
-  std::vector<uint8_t> bloom_filter_data = sst->file.read_to_slice(sst->bloom_filter_offset, sst->file.size()-sizeof(uint32_t)*2-sst->bloom_filter_offset);
+  std::vector<uint8_t> bloom_filter_data = sst->file.read_to_slice(sst->bloom_filter_offset, sst->file.size()-sizeof(uint64_t)*2-sizeof(uint32_t)*2-sst->bloom_filter_offset);
   
   // get bloom filter
   sst->bloom_filter = BloomFilter::decode(bloom_filter_data);
 }
 void SST::parse_meta_data(std::shared_ptr<SST> sst) {
   // get meta data offset
-  std::vector<uint8_t> metaoffset_data = sst->file.read_to_slice(sst->file.size()-sizeof(uint32_t)*2, sizeof(uint32_t));
+  std::vector<uint8_t> metaoffset_data = sst->file.read_to_slice(sst->file.size()-sizeof(uint64_t)*2-sizeof(uint32_t)*2, sizeof(uint32_t));
   memcpy(&sst->meta_block_offset, metaoffset_data.data(), sizeof(uint32_t));
 
   // get meta data
@@ -130,7 +140,7 @@ int SST::find_block_idx(const std::string &key) {
 
 SstIterator SST::get(const std::string &key, uint64_t tranc_id) {
   std::shared_ptr<SST> sst_ptr = shared_from_this();
-  SstIterator sst_iter = SstIterator(sst_ptr, key, 0);
+  SstIterator sst_iter = SstIterator(sst_ptr, key, tranc_id);
   if(!sst_iter.is_valid()) {
     throw std::runtime_error("Not implemented");
   }
@@ -138,7 +148,7 @@ SstIterator SST::get(const std::string &key, uint64_t tranc_id) {
 }
 SstIterator SST::begin(uint64_t tranc_id) {
   std::shared_ptr<SST> sst_ptr = shared_from_this();
-  return SstIterator(sst_ptr, 0);
+  return SstIterator(sst_ptr, tranc_id);
 }
 SstIterator SST::end() {
   return SstIterator(nullptr, 0);
@@ -173,6 +183,13 @@ void SSTBuilder::add(const std::string &key, const std::string &value, uint64_t 
     block.add_entry(key, value, tranc_id, false);
   }
   bloom_filter->add(key);
+
+  if(min_tranc_id_ > tranc_id) {
+    min_tranc_id_ = tranc_id;
+  }
+  if(max_tranc_id_ < tranc_id) {
+    max_tranc_id_ = tranc_id;
+  }
   last_key = key;
 }
 
@@ -217,17 +234,35 @@ std::shared_ptr<SST> SSTBuilder::build(size_t sst_id, const std::string &path, s
   data.reserve(data.size()+bloom_filter_data.size());
   data.insert(data.end(), bloom_filter_data.cbegin(), bloom_filter_data.cend());
 
-  // set meta offset
+  // set bloom filter data
   size_t pre_len = data.size();
   data.resize(data.size()+sizeof(uint32_t));
   void *dst = data.data() + pre_len;
+  memcpy(dst, &bloom_filter_offset, sizeof(uint32_t));
+
+  // set meta offset
+  pre_len = data.size();
+  data.resize(data.size()+sizeof(uint32_t));
+  dst = data.data() + pre_len;
   memcpy(dst, &meta_offset, sizeof(uint32_t));
 
-  // set bloom filter data
+  // set bloom offset
   pre_len = data.size();
   data.resize(data.size()+sizeof(uint32_t));
   dst = data.data() + pre_len;
   memcpy(dst, &bloom_filter_offset, sizeof(uint32_t));
+
+  // set min tranc id
+  pre_len = data.size();
+  data.resize(data.size()+sizeof(uint64_t));
+  dst = data.data() + pre_len;
+  memcpy(dst, &min_tranc_id_, sizeof(uint64_t));
+
+  // set max tranc id
+  pre_len = data.size();
+  data.resize(data.size()+sizeof(uint64_t));
+  dst = data.data() + pre_len;
+  memcpy(dst, &max_tranc_id_, sizeof(uint64_t));
 
   // sst fields
   sst_ptr->sst_id = sst_id;
@@ -236,6 +271,8 @@ std::shared_ptr<SST> SSTBuilder::build(size_t sst_id, const std::string &path, s
   sst_ptr->meta_block_offset = meta_offset;
   sst_ptr->first_key = first_key;
   sst_ptr->last_key = last_key;
+  sst_ptr->min_tranc_id_ = min_tranc_id_;
+  sst_ptr->max_tranc_id_ = max_tranc_id_;
   sst_ptr->block_cache = block_cache;
   sst_ptr->bloom_filter = bloom_filter;
 
@@ -250,6 +287,8 @@ void SSTBuilder::clear() {
   meta_entries.clear();
   first_key.clear();
   last_key.clear();
+  min_tranc_id_ = UINT64_MAX;
+  max_tranc_id_ = 0;
 }
 
 size_t SSTBuilder::estimated_size() const { 

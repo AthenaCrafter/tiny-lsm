@@ -34,7 +34,20 @@ BlockIterator::pointer BlockIterator::operator->() const {
   return current_.get();
 }
 BlockIterator& BlockIterator::operator++() {
+  std::string pre_key = current_->first, cur_key;
+  size_t cur_offset = 0;
+
   current_index_++;
+  while(current_index_ < block_->offsets_.size()) {
+    cur_offset = block_->get_offset_at(current_index_);
+    cur_key = block_->get_key_at(cur_offset);
+    if(pre_key != cur_key) {
+      break;
+    }
+    current_index_++;
+  }
+
+  skip_by_tranc_id();
   update_current();
   return *this;
 }
@@ -48,6 +61,30 @@ void BlockIterator::update_current() const {
   current_->second = block_->get_value_at(cur_offset);
 }
 void BlockIterator::skip_by_tranc_id() {
+  std::string pre_key, cur_key;
+  size_t cur_offset = 0;
+  uint64_t cur_tranc_id = 0;
+
+  if(tranc_id_ == 0) {
+    return;
+  }
+
+  while(current_index_ < block_->offsets_.size()) {
+    cur_offset = block_->get_offset_at(current_index_);
+    pre_key = block_->get_key_at(cur_offset);
+    while(current_index_ < block_->offsets_.size()) {
+      cur_offset =  block_->get_offset_at(current_index_);
+      cur_key = block_->get_key_at(cur_offset);
+      cur_tranc_id = block_->get_tranc_id_at(cur_offset);
+      if(pre_key != cur_key || (pre_key == cur_key && cur_tranc_id <= tranc_id_)) {
+        break;
+      }
+      ++current_index_;
+    }
+    if(pre_key == cur_key) {
+      break;
+    }
+  }
 }
 
 bool BlockIterator::operator==(const BaseIterator &other) const {
@@ -72,6 +109,6 @@ bool BlockIterator::is_end() const {
 }
 
 uint64_t BlockIterator::get_tranc_id() const {
-  return 0;
+  return tranc_id_;
 }
 } // namespace tiny_lsm

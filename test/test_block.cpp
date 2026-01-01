@@ -90,8 +90,6 @@ TEST_F(BlockTest, DecodeTest) {
 }
 
 TEST_F(BlockTest, EncodeTest) {
-  auto tencoded = getEncodedBlock();
-
   Block block(1024);
   block.add_entry("apple", "red", 1, false);
   block.add_entry("banana", "yellow", 2, false);
@@ -286,11 +284,9 @@ TEST_F(BlockTest, PredicateTest) {
   EXPECT_EQ((*it_begin)->first, "key0025");
 }
 
-// 包含多个事务操作的key的迭代器
 TEST_F(BlockTest, TrancIteratorTest) {
   auto block = std::make_shared<Block>(4096);
 
-  // 添加多个事务操作的key
   block->add_entry("key1", "value1", 1, false);
   block->add_entry("key2", "value222", 3, false);
   block->add_entry("key2", "value22", 2, false);
@@ -307,7 +303,6 @@ TEST_F(BlockTest, TrancIteratorTest) {
       {"key5", "value5"}};
 
   std::vector<std::pair<std::string, std::string>> results;
-
   for (auto it = block->begin(); it != block->end(); ++it) {
     results.emplace_back(it->first, it->second);
   }
@@ -315,14 +310,12 @@ TEST_F(BlockTest, TrancIteratorTest) {
   EXPECT_EQ(results, expected_data);
 }
 
-// 包含了事务的谓词迭代器
 TEST_F(BlockTest, TrancPredicateTest) {
   std::vector<uint8_t> encoded_p;
 
   {
     std::shared_ptr<Block> block1 =
         std::make_shared<Block>(TomlConfig::getInstance().getLsmBlockSize());
-    int num = 50;
 
     block1->add_entry("key0", "value0", 0, false);
     block1->add_entry("key1", "value1", 1, false);
@@ -369,7 +362,10 @@ TEST_F(BlockTest, TrancPredicateTest) {
   EXPECT_EQ((*it_begin)->first, "key4");
   EXPECT_EQ((*it_begin)->second, "value44");
 
-  // 遍历打印
+  ++(*it_begin);
+  EXPECT_EQ((*it_begin)->first, "key5");
+  EXPECT_EQ((*it_begin)->second, "value555");
+
   result = block2->get_monotony_predicate_iters(6, [](const std::string &key) {
     if (key < "key2") {
       return 1;
@@ -379,14 +375,14 @@ TEST_F(BlockTest, TrancPredicateTest) {
     }
     return 0;
   });
+  EXPECT_TRUE(result.has_value());
   auto [it_begin2, it_end2] = result.value();
 
+  std::vector<std::string> expected = {"value2", "value3", "value4", "value55", "value6"};
   std::vector<std::string> results;
   for (auto it = it_begin2; (*it) != (*it_end2); ++(*it)) {
     results.push_back((*it)->second);
   }
-
-  std::vector<std::string> expected = {"value2", "value3", "value4", "value55", "value6"};
   EXPECT_EQ(results, expected);
 }
 

@@ -67,7 +67,6 @@ private:
   std::vector<std::shared_ptr<SST>> gen_sst_from_iter(TwoMergeIterator& iter, size_t target_sst_size, size_t target_level);
 };
 
-
 class LSM {
 private:
   std::shared_ptr<LSMEngine> engine;
