@@ -83,7 +83,7 @@ public:
 private:
   mutable std::mutex mutex_;
   std::shared_ptr<LSMEngine> engine_;
-  std::shared_ptr<WAL> wal;
+  std::shared_ptr<WAL> wal_;
   std::string data_dir_;
   // std::atomic<bool> flush_thread_running_ = true;
   std::atomic<uint64_t> nextTransactionId_ = 1;

@@ -35,9 +35,11 @@ TranContext::TranContext(uint64_t tranc_id, std::shared_ptr<LSMEngine> engine, s
   engine_ = engine;
   tranManager_ = tranManager;
   snap_tranc_id_ = tranManager_->get_max_finished_tranc_id_();
+  operations.push_back(Record::createRecord(tranc_id_));
 }
 
 void TranContext::put(const std::string &key, const std::string &value) {
+  operations.push_back(Record::putRecord(tranc_id_, key, value));
   if(isolation_level_ == IsolationLevel::READ_UNCOMMITTED) {
     auto pre_record = engine_->get(key, 0);
     // TODO: if another transaction commit between get and put, then rollback would skip this transaction
@@ -48,6 +50,7 @@ void TranContext::put(const std::string &key, const std::string &value) {
   }
 }
 void TranContext::remove(const std::string &key) {
+  operations.push_back(Record::deleteRecord(tranc_id_, key));
   if(isolation_level_ == IsolationLevel::READ_UNCOMMITTED) {
     auto pre_record = engine_->get(key, 0);
     rollback_map_[key] = pre_record;
@@ -118,7 +121,7 @@ bool TranContext::commit(bool test_fail) {
     }
 
     // find data whose tranc_id larger than tranc_id_ in sst
-    auto sst_result = engine_->sst_get_(key, 0);
+    sst_result = engine_->sst_get_(key, 0);
     if(sst_result.has_value() && sst_result.value().second > tranc_id_) {
       isAborted = true;
       return false;
@@ -126,6 +129,10 @@ bool TranContext::commit(bool test_fail) {
   }
 
   // WAL before write
+  operations.push_back(Record::commitRecord(tranc_id_));
+  if(!tranManager_->write_to_wal(operations)) {
+    throw std::runtime_error("transaction commit wal error!");
+  }
 
   // write
   for(auto &[key, value] : temp_map_) {
@@ -146,6 +153,8 @@ bool TranContext::abort() {
     return false;
   }
 
+  operations.push_back(Record::rollbackRecord(tranc_id_));
+
   if(isolation_level_ == IsolationLevel::READ_UNCOMMITTED) {
     for(auto &[key, pre_state] : rollback_map_) {
 
@@ -155,8 +164,8 @@ bool TranContext::abort() {
   }
 
   tranManager_->update_max_finished_tranc_id(tranc_id_);
-  // tranManager_->activeTrans_.erase(tranc_id_);
   isAborted = true;
+  // tranManager_->activeTrans_.erase(tranc_id_);
   return true;
 }
 
@@ -248,7 +257,11 @@ std::map<uint64_t, std::vector<Record>> TranManager::check_recover() {
 }
 
 bool TranManager::write_to_wal(const std::vector<Record> &records) {
-  // TODO: Lab 5.4
+  try {
+    wal_->log(records, true);
+  } catch(const std::exception &e) {
+    return false;
+  }
   return true;
 }
 

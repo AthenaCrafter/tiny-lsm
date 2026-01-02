@@ -1,5 +1,3 @@
-// include/wal/wal.h
-
 #pragma once
 
 #include "../utils/files.h"
@@ -22,13 +20,9 @@ public:
       uint64_t file_size_limit);
   ~WAL();
 
-  static std::map<uint64_t, std::vector<Record>>
-  recover(const std::string &log_dir, uint64_t max_finished_tranc_id);
+  static std::map<uint64_t, std::vector<Record>> recover(const std::string &log_dir, uint64_t max_finished_tranc_id);
 
-  // 将记录添加到缓冲区
   void log(const std::vector<Record> &records, bool force_flush = false);
-
-  // 写入 WAL 文件
   void flush();
 
 private:

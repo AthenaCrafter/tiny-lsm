@@ -33,6 +33,11 @@ void TomlConfig::setDefaultValues() {
   // --- Bloom Filter ---
   bloom_filter_expected_size_ = 65536;
   bloom_filter_expected_error_rate_ = 0.1;
+
+  // --- WAL ---
+  wal_file_size_limit_ = 16;
+  wal_buffer_size_ = 16;
+  wal_clean_interval_ = 1;
 }
 
 TomlConfig::TomlConfig() {
@@ -115,6 +120,10 @@ const std::string& TomlConfig::getRedisSetPrefix() const { return redis_set_pref
 
 int TomlConfig::getBloomFilterExpectedSize() const { return bloom_filter_expected_size_; }
 double TomlConfig::getBloomFilterExpectedErrorRate() const { return bloom_filter_expected_error_rate_; }
+
+size_t TomlConfig::getWalFileSizeLimit() const { return wal_file_size_limit_; }
+size_t TomlConfig::getWalBufferSize() const { return wal_buffer_size_; }
+uint64_t TomlConfig::getWalCleanInterval() const { return wal_clean_interval_; }
 
 const TomlConfig& TomlConfig::getInstance() {
   static const TomlConfig instance;
