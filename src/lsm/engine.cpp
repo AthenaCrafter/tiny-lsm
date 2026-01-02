@@ -203,7 +203,7 @@ uint64_t LSMEngine::put(const std::string &key, const std::string &value, uint64
   memtable.put(key, value, tranc_id);
   
   // memtable flush
-  std::shared_lock<std::shared_mutex> sst_lock(ssts_mtx);
+  std::unique_lock<std::shared_mutex> sst_lock(ssts_mtx);
   uint64_t flushed_max_tranc_id = 0;
   size_t memtable_size = memtable.get_total_size();
   long long memtable_uplimit = TomlConfig::getInstance().getLsmTolMemSizeLimit();
@@ -221,7 +221,7 @@ uint64_t LSMEngine::put_batch(const std::vector<std::pair<std::string, std::stri
   memtable.put_batch(kvs, tranc_id);
   
   // memtable flush
-  std::shared_lock<std::shared_mutex> sst_lock(ssts_mtx);
+  std::unique_lock<std::shared_mutex> sst_lock(ssts_mtx);
   uint64_t flushed_max_tranc_id = 0;
   size_t memtable_size = memtable.get_total_size();
   long long memtable_uplimit = TomlConfig::getInstance().getLsmTolMemSizeLimit();
@@ -240,7 +240,7 @@ uint64_t LSMEngine::remove(const std::string &key, uint64_t tranc_id) {
   memtable.remove(key, tranc_id);
   
   // memtable flush
-  std::shared_lock<std::shared_mutex> sst_lock(ssts_mtx);
+  std::unique_lock<std::shared_mutex> sst_lock(ssts_mtx);
   uint64_t flushed_max_tranc_id = 0;
   size_t memtable_size = memtable.get_total_size();
   long long memtable_uplimit = TomlConfig::getInstance().getLsmTolMemSizeLimit();
@@ -258,7 +258,7 @@ uint64_t LSMEngine::remove_batch(const std::vector<std::string> &keys, uint64_t 
   memtable.remove_batch(keys, tranc_id);
   
   // memtable flush
-  std::shared_lock<std::shared_mutex> sst_lock(ssts_mtx);
+  std::unique_lock<std::shared_mutex> sst_lock(ssts_mtx);
   uint64_t flushed_max_tranc_id = 0;
   size_t memtable_size = memtable.get_total_size();
   long long memtable_uplimit = TomlConfig::getInstance().getLsmTolMemSizeLimit();

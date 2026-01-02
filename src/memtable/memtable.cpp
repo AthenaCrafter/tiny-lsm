@@ -31,7 +31,7 @@ void MemTable::put_(const std::string &key, const std::string &value, uint64_t t
   }
 }
 void MemTable::put(const std::string &key, const std::string &value, uint64_t tranc_id) {
-  std::shared_lock<std::shared_mutex> cur_lock(cur_mtx_);
+  std::unique_lock<std::shared_mutex> cur_lock(cur_mtx_);
   current_table_->put(key, value, tranc_id);
 
   long long skiplist_uplimit = TomlConfig::getInstance().getLsmPerMemSizeLimit();
@@ -183,7 +183,7 @@ void MemTable::frozen_cur_table_() {
   current_table_ = std::make_shared<SkipList>();
 }
 void MemTable::frozen_cur_table() {
-  std::shared_lock<std::shared_mutex> frozen_lock(frozen_mtx_); // assume the operator has obtained lock current_mtx, current -> frozen
+  std::unique_lock<std::shared_mutex> frozen_lock(frozen_mtx_); // assume the operator has obtained lock current_mtx, current -> frozen
   frozen_tables_.insert(frozen_tables_.begin(), current_table_);
   frozen_bytes_ += current_table_->get_size();
   current_table_ = std::make_shared<SkipList>();
