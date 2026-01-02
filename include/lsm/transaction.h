@@ -43,7 +43,6 @@ public:
 public:
   uint64_t tranc_id_;
   uint64_t snap_tranc_id_;
-  std::mutex commit_mutex_;
   enum IsolationLevel isolation_level_;
   std::shared_ptr<LSMEngine> engine_;
   std::shared_ptr<TranManager> tranManager_;

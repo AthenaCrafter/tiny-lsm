@@ -61,15 +61,15 @@ std::optional<std::string> TranContext::get(const std::string &key) {
   if(isolation_level_ == IsolationLevel::READ_UNCOMMITTED) {
     query = engine_->get(key, 0);
   } else {
-    // TODO: if has written before, return write value instead
+    // If has written before, return write value instead
     if(temp_map_.find(key) != temp_map_.end()) {
       return std::make_optional(temp_map_[key]);
     }
-    // Repeatabel read
+    
     if(isolation_level_ == IsolationLevel::READ_COMMITTED) {
       query = engine_->get(key, tranManager_->get_max_finished_tranc_id_());
-    } else {  // Repeatable read snap data, they havee the same result
-      if(read_map_.find(key) != read_map_.end()) {  // TODO
+    } else {  // REPEATABLE_READ snap data, each invoke has same result
+      if(read_map_.find(key) != read_map_.end()) {
         query = read_map_[key];
       } else {
         query = engine_->get(key, snap_tranc_id_);
@@ -86,44 +86,56 @@ bool TranContext::commit(bool test_fail) {
     return false;
   }
 
-  // TODO serialize commit?
-  std::unique_lock<std::mutex> lg(commit_mutex_); 
-  // commite conflict check only for REPEATABLE_READ or SERIALIZABLE
-  if(isolation_level_ == IsolationLevel::REPEATABLE_READ || isolation_level_ == IsolationLevel::SERIALIZABLE) {
-    for(auto &[key, value] : temp_map_) {
-      auto result = engine_->memtable.get(key, 0);
-      if(result.is_valid()) {
-        if(result.get_tranc_id() > tranc_id_) {
-          isAborted = true;
-          return false;
-        }
-        continue;
-      }
-      
-      // no flushed transaction larger than tranc_id_, there can't be any new data in ssts 
-      // TODO <=?
-      if(tranManager_->get_max_flushed_tranc_id() <= tranc_id_) {
-        continue;
-      }
+  if(isolation_level_ == IsolationLevel::READ_UNCOMMITTED) {
+    if(!tranManager_->write_to_wal(operations)) {
+      throw std::runtime_error("transaction commit wal error!");
+    }
+    tranManager_->update_max_finished_tranc_id(tranc_id_);
+    isCommited = true;
+    // tranManager_->activeTrans_.erase(tranc_id_);
+    return true;
+  }
 
-      // find data whose tranc_id larger than tranc_id_ in sst
-      {
-        std::shared_lock<std::shared_mutex> slock(engine_->ssts_mtx);
-        auto result = engine_->sst_get_(key, 0);
-        if(result.has_value() && result.value().second > tranc_id_) {
-          isAborted = true;
-          return false;
-        }
+  // TODO: conflict check only for REPEATABLE_READ or SERIALIZABLE?
+  // Serialize commit: use memtable cur_lock & frozen_lock, not commit_lock: avoid READ_UNCOMMITED PUT
+  std::unique_lock<std::shared_mutex> cur_lock(engine_->memtable.cur_mtx_);
+  std::unique_lock<std::shared_mutex> frozen_lock(engine_->memtable.frozen_mtx_);
+  // Why lock sst: avoid READ_UNCOMMITED PUT who finishes and unlocks memtable but needs to compact sst
+  std::shared_lock<std::shared_mutex> sst_lock(engine_->ssts_mtx);
+  for(auto &[key, value] : temp_map_) {
+    auto memtable_result = engine_->memtable.get_(key, 0);
+    if(memtable_result.is_valid()) {
+      if(memtable_result.get_tranc_id() > tranc_id_) {
+        isAborted = true;
+        return false;
       }
+      continue;
+    }
+    
+    // no flushed transaction larger than tranc_id_, there can't be any new data in ssts 
+    if(tranManager_->get_max_flushed_tranc_id() < tranc_id_) {
+      continue;
+    }
+
+    // find data whose tranc_id larger than tranc_id_ in sst
+    auto sst_result = engine_->sst_get_(key, 0);
+    if(sst_result.has_value() && sst_result.value().second > tranc_id_) {
+      isAborted = true;
+      return false;
     }
   }
 
-  // commit conflict check no conflict
+  // WAL before write
+
+  // write
   for(auto &[key, value] : temp_map_) {
-    engine_->put(key, value, tranc_id_);
+    engine_->memtable.put_(key, value, tranc_id_);
   }
 
-  // WAL
+  cur_lock.unlock();
+  frozen_lock.unlock();
+  sst_lock.unlock();
+
   tranManager_->update_max_finished_tranc_id(tranc_id_);
   isCommited = true;
   // tranManager_->activeTrans_.erase(tranc_id_);
@@ -246,4 +258,5 @@ bool TranManager::write_to_wal(const std::vector<Record> &records) {
 //     write_tranc_id_file();
 //   }
 // }
+
 } // namespace tiny_lsm
