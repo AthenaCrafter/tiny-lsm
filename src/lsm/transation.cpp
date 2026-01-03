@@ -1,8 +1,10 @@
 #include "../../include/lsm/engine.h"
 #include "../../include/lsm/transaction.h"
 #include "../../include/utils/files.h"
+#include "config/config.h"
 #include "spdlog/spdlog.h"
 #include <algorithm>
+#include <atomic>
 #include <cerrno>
 #include <cstdint>
 #include <cstring>
@@ -29,17 +31,21 @@ inline std::string isolation_level_to_string(const IsolationLevel &level) {
   }
 }
 
-TranContext::TranContext(uint64_t tranc_id, std::shared_ptr<LSMEngine> engine, std::shared_ptr<TranManager> tranManager, const enum IsolationLevel &isolation_level) {
+TranContext::TranContext(uint64_t tranc_id, std::shared_ptr<LSMEngine> engine, std::shared_ptr<TranManager> tranc_manager, std::shared_ptr<WAL> wal, const enum IsolationLevel &isolation_level) {
   tranc_id_ = tranc_id;
   isolation_level_ = isolation_level;
+
   engine_ = engine;
-  tranManager_ = tranManager;
-  snap_tranc_id_ = tranManager_->get_max_finished_tranc_id_();
+  tranc_manager_ = tranc_manager;
+  wal_ = wal;
+
+  snap_tranc_id_ = tranc_manager_->get_max_finished_tranc_id_();
   operations.push_back(Record::createRecord(tranc_id_));
 }
 
 void TranContext::put(const std::string &key, const std::string &value) {
   operations.push_back(Record::putRecord(tranc_id_, key, value));
+  
   if(isolation_level_ == IsolationLevel::READ_UNCOMMITTED) {
     auto pre_record = engine_->get(key, 0);
     // TODO: if another transaction commit between get and put, then rollback would skip this transaction
@@ -51,6 +57,7 @@ void TranContext::put(const std::string &key, const std::string &value) {
 }
 void TranContext::remove(const std::string &key) {
   operations.push_back(Record::deleteRecord(tranc_id_, key));
+  
   if(isolation_level_ == IsolationLevel::READ_UNCOMMITTED) {
     auto pre_record = engine_->get(key, 0);
     rollback_map_[key] = pre_record;
@@ -70,7 +77,7 @@ std::optional<std::string> TranContext::get(const std::string &key) {
     }
     
     if(isolation_level_ == IsolationLevel::READ_COMMITTED) {
-      query = engine_->get(key, tranManager_->get_max_finished_tranc_id_());
+      query = engine_->get(key, tranc_manager_->get_max_finished_tranc_id_());
     } else {  // REPEATABLE_READ snap data, each invoke has same result
       if(read_map_.find(key) != read_map_.end()) {
         query = read_map_[key];
@@ -90,12 +97,12 @@ bool TranContext::commit(bool test_fail) {
   }
 
   if(isolation_level_ == IsolationLevel::READ_UNCOMMITTED) {
-    if(!tranManager_->write_to_wal(operations)) {
-      throw std::runtime_error("transaction commit wal error!");
+    if(!wal_->log(operations, true)) {
+      isAborted = true;
+      return false;
     }
-    tranManager_->update_max_finished_tranc_id(tranc_id_);
+    tranc_manager_->update_max_finished_tranc_id(tranc_id_);
     isCommited = true;
-    // tranManager_->activeTrans_.erase(tranc_id_);
     return true;
   }
 
@@ -116,12 +123,12 @@ bool TranContext::commit(bool test_fail) {
     }
     
     // no flushed transaction larger than tranc_id_, there can't be any new data in ssts 
-    if(tranManager_->get_max_flushed_tranc_id() < tranc_id_) {
+    if(tranc_manager_->get_max_flushed_tranc_id() < tranc_id_) {
       continue;
     }
 
     // find data whose tranc_id larger than tranc_id_ in sst
-    sst_result = engine_->sst_get_(key, 0);
+    auto sst_result = engine_->sst_get_(key, 0);
     if(sst_result.has_value() && sst_result.value().second > tranc_id_) {
       isAborted = true;
       return false;
@@ -130,8 +137,9 @@ bool TranContext::commit(bool test_fail) {
 
   // WAL before write
   operations.push_back(Record::commitRecord(tranc_id_));
-  if(!tranManager_->write_to_wal(operations)) {
-    throw std::runtime_error("transaction commit wal error!");
+  if(!wal_->log(operations, true)) {
+    isAborted = true;
+    return false;
   }
 
   // write
@@ -143,9 +151,8 @@ bool TranContext::commit(bool test_fail) {
   frozen_lock.unlock();
   sst_lock.unlock();
 
-  tranManager_->update_max_finished_tranc_id(tranc_id_);
+  tranc_manager_->update_max_finished_tranc_id(tranc_id_);
   isCommited = true;
-  // tranManager_->activeTrans_.erase(tranc_id_);
   return true;
 }
 bool TranContext::abort() {
@@ -163,9 +170,9 @@ bool TranContext::abort() {
     temp_map_.clear();
   }
 
-  tranManager_->update_max_finished_tranc_id(tranc_id_);
+  tranc_manager_->update_max_finished_tranc_id(tranc_id_);
   isAborted = true;
-  // tranManager_->activeTrans_.erase(tranc_id_);
+  // tranc_manager_->activeTrans_.erase(tranc_id_);
   return true;
 }
 
@@ -173,21 +180,54 @@ enum IsolationLevel TranContext::get_isolation_level() {
   return isolation_level_;
 }
 
-TranManager::TranManager(std::string data_dir) : data_dir_(data_dir) {
-  auto tranc_file_path = get_tranc_id_file_path();
-  if(std::filesystem::exists(tranc_file_path)) {
-    tranc_id_file_ = FileObj::open(tranc_file_path, false);
+
+TranManager::TranManager(const std::string& data_dir) : data_dir_(data_dir) {
+  auto tranc_id_file_path = data_dir + "/transaction";
+  if(std::filesystem::exists(tranc_id_file_path)) {
+    tranc_id_file_ = FileObj::open(tranc_id_file_path, false);
     read_tranc_id_file();
+  } else {
+    tranc_id_file_ = FileObj::open(tranc_id_file_path, true);
   }
 }
-TranManager::~TranManager() { write_tranc_id_file(); }
-
-void TranManager::init_new_wal() {
-  // TODO: Lab 5.x 初始化 wal
+TranManager::~TranManager() { 
+  activeTrans_.clear();
+  write_tranc_id_file();
+}
+void TranManager::set_engine(std::shared_ptr<LSMEngine> engine) {
+  engine_ = engine;
+}
+void TranManager::set_wal(std::shared_ptr<WAL> wal) {
+  wal_ = wal;
 }
 
-void TranManager::set_engine(std::shared_ptr<LSMEngine> engine) {
-  engine_ = std::move(engine);
+std::shared_ptr<TranContext> TranManager::new_tranc(const IsolationLevel &isolation_level) {
+  auto new_tranc_id = getNextTransactionId();
+  auto tran_manager_ = shared_from_this();
+  std::shared_ptr<TranContext> new_tranc_ptr = std::make_shared<TranContext>(new_tranc_id, engine_, tran_manager_, wal_, isolation_level);
+  // activeTrans_[new_tranc_id] = new_tranc_ptr;
+  return new_tranc_ptr;
+}
+
+uint64_t TranManager::getNextTransactionId() {
+  return nextTransactionId_.fetch_add(1, std::memory_order_relaxed);
+}
+uint64_t TranManager::get_max_flushed_tranc_id() {
+  return max_flushed_tranc_id_.load(std::memory_order_acquire);
+}
+uint64_t TranManager::get_max_finished_tranc_id_() {
+  return max_finished_tranc_id_.load(std::memory_order_acquire);
+}
+
+void TranManager::update_max_finished_tranc_id(uint64_t tranc_id) {
+  if(max_finished_tranc_id_.load(std::memory_order_acquire) < tranc_id) {
+    max_finished_tranc_id_.store(tranc_id, std::memory_order_release);
+  }
+}
+void TranManager::update_max_flushed_tranc_id(uint64_t tranc_id) {
+  if(max_flushed_tranc_id_.load(std::memory_order_acquire) < tranc_id) {
+    max_flushed_tranc_id_.store(tranc_id, std::memory_order_release);
+  }
 }
 
 void TranManager::read_tranc_id_file() {
@@ -214,55 +254,6 @@ void TranManager::write_tranc_id_file() {
   memcpy(dst, &tmp, sizeof(uint64_t));
 
   tranc_id_file_.write(0, data);
-}
-
-void TranManager::update_max_finished_tranc_id(uint64_t tranc_id) {
-  if(max_finished_tranc_id_.load() < tranc_id) {
-    max_finished_tranc_id_.store(tranc_id);
-  }
-}
-void TranManager::update_max_flushed_tranc_id(uint64_t tranc_id) {
-  if(max_flushed_tranc_id_.load() < tranc_id) {
-    max_flushed_tranc_id_.store(tranc_id);
-  }
-}
-
-uint64_t TranManager::getNextTransactionId() {
-  return nextTransactionId_.fetch_add(1, std::memory_order_relaxed);
-}
-uint64_t TranManager::get_max_flushed_tranc_id() {
-  return max_flushed_tranc_id_.load();
-}
-uint64_t TranManager::get_max_finished_tranc_id_() {
-  return max_finished_tranc_id_.load();
-}
-
-std::shared_ptr<TranContext> TranManager::new_tranc(const IsolationLevel &isolation_level) {
-  auto new_tranc_id = getNextTransactionId();
-  auto tran_manager_ = shared_from_this();
-  std::shared_ptr<TranContext> new_tranc_ptr = std::make_shared<TranContext>(new_tranc_id, engine_, tran_manager_, isolation_level);
-  activeTrans_[new_tranc_id] = new_tranc_ptr;
-  return new_tranc_ptr;
-}
-std::string TranManager::get_tranc_id_file_path() {
-  if (data_dir_.empty()) {
-    data_dir_ = "./";
-  }
-  return data_dir_ + "/tranc_id";
-}
-
-std::map<uint64_t, std::vector<Record>> TranManager::check_recover() {
-  // TODO: Lab 5.5
-  return {};
-}
-
-bool TranManager::write_to_wal(const std::vector<Record> &records) {
-  try {
-    wal_->log(records, true);
-  } catch(const std::exception &e) {
-    return false;
-  }
-  return true;
 }
 
 // void TranManager::flusher() {

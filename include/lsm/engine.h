@@ -19,17 +19,21 @@ class LevelIterator;
 
 class LSMEngine : public std::enable_shared_from_this<LSMEngine> {
 public:
-  std::string data_dir;
+  std::string data_dir_;
+
   MemTable memtable;
+
   std::shared_mutex ssts_mtx;
   std::unordered_map<size_t, std::shared_ptr<SST>> ssts;
   std::map<size_t, std::deque<size_t>> level_sst_ids;
+
   size_t next_sst_id = 0;
   size_t cur_max_level = 0;
+
   std::shared_ptr<BlockCache> block_cache;
 
 public:
-  LSMEngine(std::string path);
+  LSMEngine(const std::string &data_dir);
   ~LSMEngine();
 
   std::optional<std::pair<std::string, uint64_t>> get_val_from_sst_(std::shared_ptr<SST> sst_ptr, const std::string &target_key, uint64_t tranc_id);
@@ -66,14 +70,20 @@ private:
   std::vector<std::shared_ptr<SST>> gen_sst_from_iter(TwoMergeIterator& iter, size_t target_sst_size, size_t target_level);
 };
 
+
 class LSM {
 private:
-  std::shared_ptr<LSMEngine> engine;
-  std::shared_ptr<TranManager> tran_manager_;
+  std::string data_dir_;
+  std::shared_ptr<LSMEngine> engine_;
+  std::shared_ptr<TranManager> tranc_manager_;
+  std::shared_ptr<WAL> wal_;
 
 public:
-  LSM(std::string path);
+  LSM(const std::string &data_dir);
   ~LSM();
+
+  void recover_from_wal();
+  void init_new_wal();
 
   std::optional<std::string> get(const std::string &key, bool tranc_off = false);
   std::vector<std::pair<std::string, std::optional<std::string>>> get_batch(const std::vector<std::string> &keys);

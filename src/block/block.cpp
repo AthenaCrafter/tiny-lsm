@@ -198,20 +198,21 @@ int Block::compare_key_at(size_t offset, const std::string &target) const {
   return key.compare(target);
 }
 
-int Block::adjust_idx_by_tranc_id(size_t idx, uint64_t tranc_id) {
+int Block::adjust_idx_by_tranc_id(size_t id, uint64_t tranc_id) {
+  int32_t idx = id;
   size_t cur_offset = get_offset_at(idx);
-  std::string key = get_key_at(cur_offset), cur_key = "";
+  std::string cur_key = get_key_at(cur_offset), key = cur_key;
   uint64_t cur_tranc_id = get_tranc_id_at(cur_offset);
 
   if(tranc_id == 0) {
-    if (idx >= 1) {
-      do {
-        --idx;
+    while(idx >= 0 && cur_key == key) {
+      --idx;
+      if(idx >= 0) {
         cur_offset = get_offset_at(idx);
         cur_key = get_key_at(cur_offset);
-      } while(idx >= 0 && key == cur_key);
-      ++idx;
+      }
     }
+    ++idx;
     return idx;
   }
 
@@ -219,29 +220,34 @@ int Block::adjust_idx_by_tranc_id(size_t idx, uint64_t tranc_id) {
     return idx;
   }
 
+  size_t num = offsets_.size();
   if(cur_tranc_id > tranc_id) {
-    while(key == cur_key && tranc_id < cur_tranc_id) {
+    while(idx < num && cur_key == key && cur_tranc_id > tranc_id) {
       ++idx;
-      cur_offset = get_offset_at(idx);
-      cur_key = get_key_at(cur_offset);
-      cur_tranc_id = get_tranc_id_at(cur_offset);
+      if(idx < num) {
+        cur_offset = get_offset_at(idx);
+        cur_key = get_key_at(cur_offset);
+        cur_tranc_id = get_tranc_id_at(cur_offset);
+      }
     }
-    if(key == cur_key && tranc_id >= cur_tranc_id) {
+    if(idx < num && cur_key == key && cur_tranc_id <= tranc_id) {
       return idx;
     }
     return -1;
   }
 
-  while(key == cur_key && tranc_id > cur_tranc_id) {
+  while(idx >= 0 && cur_key == key && cur_tranc_id < tranc_id) {
     --idx;
-    cur_offset = get_offset_at(idx);
-    cur_key = get_key_at(cur_offset);
-    cur_tranc_id = get_tranc_id_at(cur_offset);
+    if(idx >= 0) {
+      cur_offset = get_offset_at(idx);
+      cur_key = get_key_at(cur_offset);
+      cur_tranc_id = get_tranc_id_at(cur_offset);
+    }
   }
-  if(key == cur_key && tranc_id == cur_tranc_id) {
+  if(idx >= 0 && cur_key == key && cur_tranc_id == tranc_id) {
     return idx;
   }
-  return --idx;
+  return ++idx;
 }
 
 size_t Block::get_offset_at(size_t idx) const {

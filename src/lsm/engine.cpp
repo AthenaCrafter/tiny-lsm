@@ -10,6 +10,7 @@
 #include "iterator/iterator.h"
 #include "lsm/two_merge_iterator.h"
 #include "spdlog/spdlog.h"
+#include "wal/record.h"
 #include <algorithm>
 #include <cstddef>
 #include <filesystem>
@@ -22,7 +23,7 @@
 
 namespace tiny_lsm {
 
-LSMEngine::LSMEngine(std::string path) : data_dir(path) {
+LSMEngine::LSMEngine(const std::string& data_dir) : data_dir_(data_dir) {
   init_spdlog_file();
 
   block_cache = std::make_shared<BlockCache>(
@@ -31,10 +32,12 @@ LSMEngine::LSMEngine(std::string path) : data_dir(path) {
   
   // get all sst file path
   std::vector<std::string> sst_file_paths;
-  for (const auto& entry : std::filesystem::directory_iterator(data_dir)) {
+  for (const auto& entry : std::filesystem::directory_iterator(data_dir_)) {
     if (entry.is_regular_file()) {
       std::string filename = entry.path().filename().string();
-      sst_file_paths.push_back(data_dir + filename);
+      if(filename.find("sst") != std::string::npos) {
+        sst_file_paths.push_back(data_dir_ + filename);
+      }
     }
   }
 
@@ -70,11 +73,8 @@ LSMEngine::get_val_from_sst_(std::shared_ptr<SST> sst_ptr, const std::string &ke
   if(block == nullptr) {
     return std::nullopt;
   }
-  auto value = block->get_value_binary(key, tranc_id);
-  if(!value.has_value()) {
-    return std::nullopt;
-  }
-  return std::optional<std::pair<std::string, uint64_t>>({value.value(), 0});
+  auto result = block->get_value_tranc_binary(key, tranc_id);
+  return result;
 }
 std::optional<std::pair<std::string, uint64_t>>
 LSMEngine::sst_get_(const std::string &key, uint64_t tranc_id) {
@@ -105,9 +105,9 @@ LSMEngine::sst_get_(const std::string &key, uint64_t tranc_id) {
   // level = 0: new override old, On
   for(const auto& sst_id : level_sst_ids[0]) {
     sst_ptr = ssts[sst_id];
-    auto res = get_val_from_sst_(sst_ptr, key, tranc_id);
-    if(res.has_value()) {
-      return res.value().first == ""? std::nullopt : res;
+    auto result = get_val_from_sst_(sst_ptr, key, tranc_id);
+    if(result.has_value()) {
+      return result.value().first == ""? std::nullopt : result;
     }
   }
 
@@ -127,11 +127,11 @@ LSMEngine::sst_get_(const std::string &key, uint64_t tranc_id) {
         // if(sst_ptr->min_tranc_id_ > tranc_id || sst_ptr->max_tranc_id_ < tranc_id) {
         //   return std::nullopt;
         // }
-        auto res = get_val_from_sst_(sst_ptr, key, tranc_id);
-        if(res.has_value()) {
-          return res.value().first == ""? std::nullopt : res;
+        auto result = get_val_from_sst_(sst_ptr, key, tranc_id);
+        if(result.has_value()) {
+          return result.value().first == ""? std::nullopt : result;
         }
-        return res;
+        return result;
       }
     } 
   }
@@ -157,9 +157,8 @@ std::vector<std::pair<std::string, std::optional<std::pair<std::string, uint64_t
 LSMEngine::get_batch(const std::vector<std::string> &keys, uint64_t tranc_id) {
   std::vector<std::pair<std::string, std::optional<std::pair<std::string, uint64_t>>>> res_ls;
   for(const auto& key : keys) {
-    auto res = get(key, tranc_id);
-    res_ls.push_back({key, res});
-    // res_ls.emplace_back(key, res);
+    auto result = get(key, tranc_id);
+    res_ls.push_back({key, result});
   }
   return res_ls;
 }
@@ -183,7 +182,7 @@ void LSMEngine::get_sst_id_level(std::string path, size_t &sst_id, size_t &targe
 std::string LSMEngine::get_sst_path(size_t sst_id, size_t target_level) {
   // data_dir/sst_[sst_id].[level]
   std::stringstream ss;
-  ss << data_dir << "/sst_" << std::setfill('0') << std::setw(32) << sst_id << '.' << target_level;
+  ss << data_dir_ << "/sst_" << std::setfill('0') << std::setw(32) << sst_id << '.' << target_level;
   return ss.str();
 }
 
@@ -278,7 +277,7 @@ void LSMEngine::clear() {
   level_sst_ids.clear();
   ssts.clear();
   try {
-    for (const auto &entry : std::filesystem::directory_iterator(data_dir)) {
+    for (const auto &entry : std::filesystem::directory_iterator(data_dir_)) {
       if (!entry.is_regular_file()) {
         continue;
       }
@@ -442,35 +441,69 @@ size_t LSMEngine::get_sst_size(size_t level) {
 }
 
 
-LSM::LSM(std::string path) {
-  engine = std::make_shared<LSMEngine>(path);
-  tran_manager_ = std::make_shared<TranManager>(path);
-  tran_manager_->set_engine(engine);
-  // TODO: Lab 5.5 控制WAL重放与组件的初始化
+LSM::LSM(const std::string &data_dir) : data_dir_(data_dir){
+  if(data_dir_.empty()) {
+    data_dir_ = ".";
+  }
+
+  // set Engine
+  engine_ = std::make_shared<LSMEngine>(data_dir_);
+
+  // set TrancManager
+  tranc_manager_ = std::make_shared<TranManager>(data_dir_);
+
+  // recover from wal
+  recover_from_wal();
+
+  // set WAL
+  init_new_wal();
+
+  tranc_manager_->set_engine(engine_);
+  tranc_manager_->set_wal(wal_);
 }
 LSM::~LSM() {
   flush_all();
-  tran_manager_->write_tranc_id_file();
+}
+
+void LSM::recover_from_wal() {
+  auto undo_tranc_records = WAL::recover(data_dir_, tranc_manager_->get_max_flushed_tranc_id());
+  
+  for(auto &[tranc_id, tranc_record] : undo_tranc_records) {
+    for(auto &record : tranc_record) {
+      if(record.getOperationType() == OperationType::PUT) {
+        engine_->put(record.getKey(), record.getValue(), record.getTrancId());
+      } else if(record.getOperationType() == OperationType::DELETE) {
+        engine_->remove(record.getKey(), record.getTrancId());
+      }
+    }
+  }
+}
+void LSM::init_new_wal() {
+  auto buffer_size = TomlConfig::getInstance().getWalBufferSize();
+  auto file_size_limit = TomlConfig::getInstance().getWalFileSizeLimit();
+  auto clean_interval = TomlConfig::getInstance().getWalCleanInterval();
+  auto checkpoint = tranc_manager_->get_max_flushed_tranc_id();
+  wal_ = std::make_shared<WAL>(data_dir_, buffer_size, checkpoint, clean_interval, file_size_limit);
 }
 
 std::optional<std::string> LSM::get(const std::string &key, bool tranc_off) {
-  auto tranc_id = tranc_off ? 0 : tran_manager_->getNextTransactionId();
-  auto res = engine->get(key, tranc_id);
+  auto tranc_id = tranc_off ? 0 : tranc_manager_->getNextTransactionId();
+  auto result = engine_->get(key, tranc_id);
 
-  if (res.has_value()) {
-    return res.value().first;
+  if (result.has_value()) {
+    return std::make_optional(result.value().first);
   }
   return std::nullopt;
 }
 std::vector<std::pair<std::string, std::optional<std::string>>> LSM::get_batch(const std::vector<std::string> &keys) {
-  auto tranc_id = tran_manager_->getNextTransactionId();
+  auto tranc_id = tranc_manager_->getNextTransactionId();
 
-  auto batch_results = engine->get_batch(keys, tranc_id);
+  auto batch_results = engine_->get_batch(keys, tranc_id);
 
   std::vector<std::pair<std::string, std::optional<std::string>>> results;
   for (const auto &[key, value] : batch_results) {
     if (value.has_value()) {
-      results.emplace_back(key, value->first);
+      results.emplace_back(key, std::make_optional(value.value().first));
     } else {
       results.emplace_back(key, std::nullopt);
     }
@@ -480,47 +513,52 @@ std::vector<std::pair<std::string, std::optional<std::string>>> LSM::get_batch(c
 }
 
 void LSM::put(const std::string &key, const std::string &value, bool tranc_off) {
-  auto tranc_id = tranc_off ? 0 : tran_manager_->getNextTransactionId();
-  auto max_flushed_tranc_id = engine->put(key, value, tranc_id);
-  tran_manager_->update_max_flushed_tranc_id(max_flushed_tranc_id);
+  auto tranc_id = tranc_off ? 0 : tranc_manager_->getNextTransactionId();
+  auto max_flushed_tranc_id = engine_->put(key, value, tranc_id);
+  wal_->set_checkpoint(max_flushed_tranc_id);
+  tranc_manager_->update_max_flushed_tranc_id(max_flushed_tranc_id);
 }
 void LSM::put_batch(const std::vector<std::pair<std::string, std::string>> &kvs) {
-  auto tranc_id = tran_manager_->getNextTransactionId();
-  auto max_flushed_tranc_id = engine->put_batch(kvs, tranc_id);
-  tran_manager_->update_max_flushed_tranc_id(max_flushed_tranc_id);
+  auto tranc_id = tranc_manager_->getNextTransactionId();
+  auto max_flushed_tranc_id = engine_->put_batch(kvs, tranc_id);
+  wal_->set_checkpoint(max_flushed_tranc_id);
+  tranc_manager_->update_max_flushed_tranc_id(max_flushed_tranc_id);
 }
 
 void LSM::remove(const std::string &key) {
-  auto tranc_id = tran_manager_->getNextTransactionId();
-  auto max_flushed_tranc_id = engine->remove(key, tranc_id);
-  tran_manager_->update_max_flushed_tranc_id(max_flushed_tranc_id);
+  auto tranc_id = tranc_manager_->getNextTransactionId();
+  auto max_flushed_tranc_id = engine_->remove(key, tranc_id);
+  wal_->set_checkpoint(max_flushed_tranc_id);
+  tranc_manager_->update_max_flushed_tranc_id(max_flushed_tranc_id);
 }
 void LSM::remove_batch(const std::vector<std::string> &keys) {
-  auto tranc_id = tran_manager_->getNextTransactionId();
-  auto max_flushed_tranc_id = engine->remove_batch(keys, tranc_id);
-  tran_manager_->update_max_flushed_tranc_id(max_flushed_tranc_id);
+  auto tranc_id = tranc_manager_->getNextTransactionId();
+  auto max_flushed_tranc_id = engine_->remove_batch(keys, tranc_id);
+  wal_->set_checkpoint(max_flushed_tranc_id);
+  tranc_manager_->update_max_flushed_tranc_id(max_flushed_tranc_id);
 }
 
-void LSM::clear() { engine->clear(); }
+void LSM::clear() { engine_->clear(); }
 
-void LSM::flush() { auto max_tranc_id = engine->flush(); }
+void LSM::flush() { auto max_tranc_id = engine_->flush(); }
 void LSM::flush_all() {
-  while (engine->memtable.get_total_size() > 0) {
-    auto max_tranc_id = engine->flush();
-    tran_manager_->update_max_flushed_tranc_id(max_tranc_id);
+  while (engine_->memtable.get_total_size() > 0) {
+    auto max_flushed_tranc_id = engine_->flush();
+    wal_->set_checkpoint(max_flushed_tranc_id);
+    tranc_manager_->update_max_flushed_tranc_id(max_flushed_tranc_id);
   }
 }
 
-LSM::LSMIterator LSM::begin(uint64_t tranc_id) { return engine->begin(tranc_id); }
-LSM::LSMIterator LSM::end() { return engine->end(); }
+LSM::LSMIterator LSM::begin(uint64_t tranc_id) { return engine_->begin(tranc_id); }
+LSM::LSMIterator LSM::end() { return engine_->end(); }
 
 std::optional<std::pair<TwoMergeIterator, TwoMergeIterator>>
 LSM::lsm_iters_monotony_predicate(uint64_t tranc_id, std::function<int(const std::string &)> predicate) {
-  return engine->lsm_iters_monotony_predicate(tranc_id, predicate);
+  return engine_->lsm_iters_monotony_predicate(tranc_id, predicate);
 }
 
 std::shared_ptr<TranContext> LSM::begin_tran(const IsolationLevel &isolation_level) {
-  return tran_manager_->new_tranc(isolation_level);
+  return tranc_manager_->new_tranc(isolation_level);
 }
 
 void LSM::set_log_level(const std::string &level) { reset_log_level(level); }

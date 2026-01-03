@@ -63,7 +63,7 @@ std::vector<uint8_t> Record::encode() const {
 
   // key
   if(operation_type_ == OperationType::DELETE || operation_type_ == OperationType::PUT) {
-    uint16_t key_len = key.length();
+    uint16_t key_len = key_.length();
     memcpy(dst, &key_len, sizeof(uint16_t));
     dst += sizeof(uint16_t);
     memcpy(dst, key_.data(), key_.length());
@@ -72,7 +72,7 @@ std::vector<uint8_t> Record::encode() const {
 
   // value
   if(operation_type_ == OperationType::PUT)  {
-    uint16_t value_len = value.length();
+    uint16_t value_len = value_.length();
     memcpy(dst, &value_len, sizeof(uint16_t));
     dst += sizeof(uint16_t);
     memcpy(dst, value_.data(), value_.length());
@@ -84,7 +84,7 @@ std::vector<Record> Record::decode(const std::vector<uint8_t> &data) {
   std::vector<Record> result;
 
   size_t idx = 0;
-  void* src = data.data();
+  void* src = (void*)data.data();
   uint16_t key_len = 0, value_len = 0;
   uint8_t op_num = 0;
 
@@ -109,7 +109,7 @@ std::vector<Record> Record::decode(const std::vector<uint8_t> &data) {
     if(record.operation_type_ == OperationType::PUT || record.operation_type_ == OperationType::DELETE) {
       memcpy(&key_len, src, sizeof(uint16_t));
       src += sizeof(uint16_t);
-      memcpy(record.key_.data(), src, key_len);
+      record.key_.assign(reinterpret_cast<const char*>(src), key_len);
       src += key_len;
     }
     
@@ -117,7 +117,7 @@ std::vector<Record> Record::decode(const std::vector<uint8_t> &data) {
     if(record.operation_type_ == OperationType::PUT) {
       memcpy(&value_len, src, sizeof(uint16_t));
       src += sizeof(uint16_t);
-      memcpy(record.value_.data(), src, value_len);
+      record.value_.assign(reinterpret_cast<const char*>(src), value_len);
       src += value_len;
     }
 

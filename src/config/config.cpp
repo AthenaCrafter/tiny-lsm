@@ -35,9 +35,9 @@ void TomlConfig::setDefaultValues() {
   bloom_filter_expected_error_rate_ = 0.1;
 
   // --- WAL ---
-  wal_file_size_limit_ = 16;
-  wal_buffer_size_ = 16;
-  wal_clean_interval_ = 1;
+  wal_file_size_limit_ = 1024;
+  wal_buffer_size_ = 64;
+  wal_clean_interval_ = 10;
 }
 
 TomlConfig::TomlConfig() {
