@@ -28,6 +28,8 @@ private:
   std::shared_ptr<SkipList> current_table_;
   std::list<std::shared_ptr<SkipList>> frozen_tables_;
   size_t frozen_bytes_;
+
+public:
   std::shared_mutex cur_mtx_;
   std::shared_mutex frozen_mtx_;
 

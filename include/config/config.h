@@ -34,6 +34,11 @@ private:
   int bloom_filter_expected_size_;
   double bloom_filter_expected_error_rate_;
 
+  // --- WAL ---
+  size_t wal_file_size_limit_ = 16;
+  size_t wal_buffer_size_ = 16;
+  uint64_t wal_clean_interval_ = 1;
+
 private:
   void setDefaultValues();
   TomlConfig();
@@ -64,5 +69,9 @@ public:
 
   int getBloomFilterExpectedSize() const;
   double getBloomFilterExpectedErrorRate() const;
+
+  size_t getWalFileSizeLimit() const;
+  size_t getWalBufferSize() const;
+  uint64_t getWalCleanInterval() const;
 };
 } // namespace tiny_lsm
