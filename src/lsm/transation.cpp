@@ -1,8 +1,3 @@
-#include "../../include/lsm/engine.h"
-#include "../../include/lsm/transaction.h"
-#include "../../include/utils/files.h"
-#include "config/config.h"
-#include "spdlog/spdlog.h"
 #include <algorithm>
 #include <atomic>
 #include <cerrno>
@@ -14,24 +9,32 @@
 #include <thread>
 #include <vector>
 
+#include "../../include/lsm/engine.h"
+#include "../../include/lsm/transaction.h"
+#include "../../include/utils/files.h"
+#include "config/config.h"
+#include "spdlog/spdlog.h"
+
 namespace tiny_lsm {
 
 inline std::string isolation_level_to_string(const IsolationLevel &level) {
   switch (level) {
-  case IsolationLevel::READ_UNCOMMITTED:
-    return "READ_UNCOMMITTED";
-  case IsolationLevel::READ_COMMITTED:
-    return "READ_COMMITTED";
-  case IsolationLevel::REPEATABLE_READ:
-    return "REPEATABLE_READ";
-  case IsolationLevel::SERIALIZABLE:
-    return "SERIALIZABLE";
-  default:
-    return "UNKNOWN";
+    case IsolationLevel::READ_UNCOMMITTED:
+      return "READ_UNCOMMITTED";
+    case IsolationLevel::READ_COMMITTED:
+      return "READ_COMMITTED";
+    case IsolationLevel::REPEATABLE_READ:
+      return "REPEATABLE_READ";
+    case IsolationLevel::SERIALIZABLE:
+      return "SERIALIZABLE";
+    default:
+      return "UNKNOWN";
   }
 }
 
-TranContext::TranContext(uint64_t tranc_id, std::shared_ptr<LSMEngine> engine, std::shared_ptr<TranManager> tranc_manager, std::shared_ptr<WAL> wal, const enum IsolationLevel &isolation_level) {
+TranContext::TranContext(uint64_t tranc_id, std::shared_ptr<LSMEngine> engine,
+                         std::shared_ptr<TranManager> tranc_manager, std::shared_ptr<WAL> wal,
+                         const enum IsolationLevel &isolation_level) {
   tranc_id_ = tranc_id;
   isolation_level_ = isolation_level;
 
@@ -45,10 +48,11 @@ TranContext::TranContext(uint64_t tranc_id, std::shared_ptr<LSMEngine> engine, s
 
 void TranContext::put(const std::string &key, const std::string &value) {
   operations.push_back(Record::putRecord(tranc_id_, key, value));
-  
-  if(isolation_level_ == IsolationLevel::READ_UNCOMMITTED) {
+
+  if (isolation_level_ == IsolationLevel::READ_UNCOMMITTED) {
     auto pre_record = engine_->get(key, 0);
-    // TODO: if another transaction commit between get and put, then rollback would skip this transaction
+    // TODO: if another transaction commit between get and put, then rollback would skip this
+    // transaction
     rollback_map_[key] = pre_record;
     engine_->put(key, value, tranc_id_);
   } else {
@@ -57,8 +61,8 @@ void TranContext::put(const std::string &key, const std::string &value) {
 }
 void TranContext::remove(const std::string &key) {
   operations.push_back(Record::deleteRecord(tranc_id_, key));
-  
-  if(isolation_level_ == IsolationLevel::READ_UNCOMMITTED) {
+
+  if (isolation_level_ == IsolationLevel::READ_UNCOMMITTED) {
     auto pre_record = engine_->get(key, 0);
     rollback_map_[key] = pre_record;
     engine_->put(key, "", tranc_id_);
@@ -68,18 +72,18 @@ void TranContext::remove(const std::string &key) {
 }
 std::optional<std::string> TranContext::get(const std::string &key) {
   std::optional<std::pair<std::string, uint64_t>> query;
-  if(isolation_level_ == IsolationLevel::READ_UNCOMMITTED) {
+  if (isolation_level_ == IsolationLevel::READ_UNCOMMITTED) {
     query = engine_->get(key, 0);
   } else {
     // If has written before, return write value instead
-    if(temp_map_.find(key) != temp_map_.end()) {
+    if (temp_map_.find(key) != temp_map_.end()) {
       return std::make_optional(temp_map_[key]);
     }
-    
-    if(isolation_level_ == IsolationLevel::READ_COMMITTED) {
+
+    if (isolation_level_ == IsolationLevel::READ_COMMITTED) {
       query = engine_->get(key, tranc_manager_->get_max_finished_tranc_id_());
     } else {  // REPEATABLE_READ snap data, each invoke has same result
-      if(read_map_.find(key) != read_map_.end()) {
+      if (read_map_.find(key) != read_map_.end()) {
         query = read_map_[key];
       } else {
         query = engine_->get(key, snap_tranc_id_);
@@ -88,16 +92,16 @@ std::optional<std::string> TranContext::get(const std::string &key) {
     }
   }
 
-  return query.has_value()? std::make_optional(query.value().first) : std::nullopt;
+  return query.has_value() ? std::make_optional(query.value().first) : std::nullopt;
 }
 
 bool TranContext::commit(bool test_fail) {
-  if(isAborted || isCommited) {
+  if (isAborted || isCommited) {
     return false;
   }
 
-  if(isolation_level_ == IsolationLevel::READ_UNCOMMITTED) {
-    if(!wal_->log(operations, true)) {
+  if (isolation_level_ == IsolationLevel::READ_UNCOMMITTED) {
+    if (!wal_->log(operations, true)) {
       isAborted = true;
       return false;
     }
@@ -107,29 +111,31 @@ bool TranContext::commit(bool test_fail) {
   }
 
   // TODO: conflict check only for REPEATABLE_READ or SERIALIZABLE?
-  // Serialize commit: use memtable cur_lock & frozen_lock, not commit_lock: avoid READ_UNCOMMITED PUT
+  // Serialize commit: use memtable cur_lock & frozen_lock, not commit_lock: avoid READ_UNCOMMITED
+  // PUT
   std::unique_lock<std::shared_mutex> cur_lock(engine_->memtable.cur_mtx_);
   std::unique_lock<std::shared_mutex> frozen_lock(engine_->memtable.frozen_mtx_);
-  // Why lock sst: avoid READ_UNCOMMITED PUT who finishes and unlocks memtable but needs to compact sst
+  // Why lock sst: avoid READ_UNCOMMITED PUT who finishes and unlocks memtable but needs to compact
+  // sst
   std::shared_lock<std::shared_mutex> sst_lock(engine_->ssts_mtx);
-  for(auto &[key, value] : temp_map_) {
+  for (auto &[key, value] : temp_map_) {
     auto memtable_result = engine_->memtable.get_(key, 0);
-    if(memtable_result.is_valid()) {
-      if(memtable_result.get_tranc_id() > tranc_id_) {
+    if (memtable_result.is_valid()) {
+      if (memtable_result.get_tranc_id() > tranc_id_) {
         isAborted = true;
         return false;
       }
       continue;
     }
-    
-    // no flushed transaction larger than tranc_id_, there can't be any new data in ssts 
-    if(tranc_manager_->get_max_flushed_tranc_id() < tranc_id_) {
+
+    // no flushed transaction larger than tranc_id_, there can't be any new data in ssts
+    if (tranc_manager_->get_max_flushed_tranc_id() < tranc_id_) {
       continue;
     }
 
     // find data whose tranc_id larger than tranc_id_ in sst
     auto sst_result = engine_->sst_get_(key, 0);
-    if(sst_result.has_value() && sst_result.value().second > tranc_id_) {
+    if (sst_result.has_value() && sst_result.value().second > tranc_id_) {
       isAborted = true;
       return false;
     }
@@ -137,13 +143,13 @@ bool TranContext::commit(bool test_fail) {
 
   // WAL before write
   operations.push_back(Record::commitRecord(tranc_id_));
-  if(!wal_->log(operations, true)) {
+  if (!wal_->log(operations, true)) {
     isAborted = true;
     return false;
   }
 
   // write
-  for(auto &[key, value] : temp_map_) {
+  for (auto &[key, value] : temp_map_) {
     engine_->memtable.put_(key, value, tranc_id_);
   }
 
@@ -156,15 +162,14 @@ bool TranContext::commit(bool test_fail) {
   return true;
 }
 bool TranContext::abort() {
-  if(isAborted || isCommited) {
+  if (isAborted || isCommited) {
     return false;
   }
 
   operations.push_back(Record::rollbackRecord(tranc_id_));
 
-  if(isolation_level_ == IsolationLevel::READ_UNCOMMITTED) {
-    for(auto &[key, pre_state] : rollback_map_) {
-
+  if (isolation_level_ == IsolationLevel::READ_UNCOMMITTED) {
+    for (auto &[key, pre_state] : rollback_map_) {
     }
   } else {
     temp_map_.clear();
@@ -176,35 +181,29 @@ bool TranContext::abort() {
   return true;
 }
 
-enum IsolationLevel TranContext::get_isolation_level() {
-  return isolation_level_;
-}
+enum IsolationLevel TranContext::get_isolation_level() { return isolation_level_; }
 
-
-TranManager::TranManager(const std::string& data_dir) : data_dir_(data_dir) {
+TranManager::TranManager(const std::string &data_dir) : data_dir_(data_dir) {
   auto tranc_id_file_path = data_dir + "/transaction";
-  if(std::filesystem::exists(tranc_id_file_path)) {
+  if (std::filesystem::exists(tranc_id_file_path)) {
     tranc_id_file_ = FileObj::open(tranc_id_file_path, false);
     read_tranc_id_file();
   } else {
     tranc_id_file_ = FileObj::open(tranc_id_file_path, true);
   }
 }
-TranManager::~TranManager() { 
+TranManager::~TranManager() {
   activeTrans_.clear();
   write_tranc_id_file();
 }
-void TranManager::set_engine(std::shared_ptr<LSMEngine> engine) {
-  engine_ = engine;
-}
-void TranManager::set_wal(std::shared_ptr<WAL> wal) {
-  wal_ = wal;
-}
+void TranManager::set_engine(std::shared_ptr<LSMEngine> engine) { engine_ = engine; }
+void TranManager::set_wal(std::shared_ptr<WAL> wal) { wal_ = wal; }
 
 std::shared_ptr<TranContext> TranManager::new_tranc(const IsolationLevel &isolation_level) {
   auto new_tranc_id = getNextTransactionId();
   auto tran_manager_ = shared_from_this();
-  std::shared_ptr<TranContext> new_tranc_ptr = std::make_shared<TranContext>(new_tranc_id, engine_, tran_manager_, wal_, isolation_level);
+  std::shared_ptr<TranContext> new_tranc_ptr =
+      std::make_shared<TranContext>(new_tranc_id, engine_, tran_manager_, wal_, isolation_level);
   // activeTrans_[new_tranc_id] = new_tranc_ptr;
   return new_tranc_ptr;
 }
@@ -220,12 +219,12 @@ uint64_t TranManager::get_max_finished_tranc_id_() {
 }
 
 void TranManager::update_max_finished_tranc_id(uint64_t tranc_id) {
-  if(max_finished_tranc_id_.load(std::memory_order_acquire) < tranc_id) {
+  if (max_finished_tranc_id_.load(std::memory_order_acquire) < tranc_id) {
     max_finished_tranc_id_.store(tranc_id, std::memory_order_release);
   }
 }
 void TranManager::update_max_flushed_tranc_id(uint64_t tranc_id) {
-  if(max_flushed_tranc_id_.load(std::memory_order_acquire) < tranc_id) {
+  if (max_flushed_tranc_id_.load(std::memory_order_acquire) < tranc_id) {
     max_flushed_tranc_id_.store(tranc_id, std::memory_order_release);
   }
 }
@@ -233,14 +232,14 @@ void TranManager::update_max_flushed_tranc_id(uint64_t tranc_id) {
 void TranManager::read_tranc_id_file() {
   nextTransactionId_ = tranc_id_file_.read_uint64(0);
   max_finished_tranc_id_ = tranc_id_file_.read_uint64(sizeof(uint64_t));
-  max_flushed_tranc_id_ = tranc_id_file_.read_uint64(2*sizeof(uint64_t));
+  max_flushed_tranc_id_ = tranc_id_file_.read_uint64(2 * sizeof(uint64_t));
 }
 void TranManager::write_tranc_id_file() {
   uint64_t tmp;
   std::vector<uint8_t> data;
 
-  data.resize(3*sizeof(uint64_t));
-  void* dst = data.data();
+  data.resize(3 * sizeof(uint64_t));
+  void *dst = data.data();
 
   tmp = nextTransactionId_.load();
   memcpy(dst, &tmp, sizeof(uint64_t));
@@ -263,4 +262,4 @@ void TranManager::write_tranc_id_file() {
 //   }
 // }
 
-} // namespace tiny_lsm
+}  // namespace tiny_lsm

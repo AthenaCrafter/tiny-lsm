@@ -1,20 +1,21 @@
 #pragma once
 
-#include "sst.h"
-#include "sst_iterator.h"
 #include <memory>
 #include <vector>
 
+#include "sst.h"
+#include "sst_iterator.h"
+
 namespace tiny_lsm {
 class ConcactIterator : public BaseIterator {
-private:
+ private:
   SstIterator cur_iter;
   size_t cur_idx;
   std::vector<std::shared_ptr<SST>> ssts;
   mutable std::shared_ptr<value_type> current;
   uint64_t max_tranc_id_;
 
-public:
+ public:
   ConcactIterator(std::vector<std::shared_ptr<SST>> ssts, uint64_t tranc_id);
 
   std::string key() const;
@@ -22,7 +23,7 @@ public:
 
   value_type operator*() const override;
   pointer operator->() const;
-  BaseIterator& operator++() override;
+  BaseIterator &operator++() override;
 
   bool operator==(const BaseIterator &other) const override;
   bool operator!=(const BaseIterator &other) const override;
@@ -35,4 +36,4 @@ public:
 
   uint64_t get_tranc_id() const override;
 };
-} // namespace tiny_lsm
+}  // namespace tiny_lsm

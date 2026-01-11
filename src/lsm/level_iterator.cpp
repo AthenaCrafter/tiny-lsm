@@ -1,18 +1,20 @@
 #include "../../include/lsm/level_iterator.h"
+
+#include <memory>
+#include <shared_mutex>
+#include <string>
+
 #include "../../include/lsm/engine.h"
 #include "../../include/sst/concact_iterator.h"
 #include "../../include/sst/sst.h"
 #include "iterator/iterator.h"
-#include <memory>
-#include <shared_mutex>
-#include <string>
 
 namespace tiny_lsm {
 
 LevelIterator::LevelIterator(std::shared_ptr<LSMEngine> engine, uint64_t max_tranc_id)
     : engine_(engine), max_tranc_id_(max_tranc_id), rlock_(engine_->ssts_mtx) {
   // 成员变量获取sst读锁
-  current_ = std::make_shared<value_type>("","");
+  current_ = std::make_shared<value_type>("", "");
 
   // TODO: 修改 memtable.begin 使其返回一个指针, 避免拷贝
   std::shared_ptr<HeapIterator> mem_iter_ptr = std::make_shared<HeapIterator>();
@@ -30,7 +32,8 @@ LevelIterator::LevelIterator(std::shared_ptr<LSMEngine> engine, uint64_t max_tra
       item_vec.emplace_back(iter.key(), iter.value(), -sst_id, 0, iter.get_tranc_id());
     }
   }
-  std::shared_ptr<HeapIterator> l0_iter_ptr = std::make_shared<HeapIterator>(item_vec, max_tranc_id);
+  std::shared_ptr<HeapIterator> l0_iter_ptr =
+      std::make_shared<HeapIterator>(item_vec, max_tranc_id);
   iter_vec_.push_back(l0_iter_ptr);
 
   // L1 and other
@@ -42,7 +45,8 @@ LevelIterator::LevelIterator(std::shared_ptr<LSMEngine> engine, uint64_t max_tra
     for (auto &sst_id : sst_id_list) {
       ssts.push_back(engine_->ssts[sst_id]);
     }
-    std::shared_ptr<ConcactIterator> level_i_iter_ptr = std::make_shared<ConcactIterator>(ssts, max_tranc_id);
+    std::shared_ptr<ConcactIterator> level_i_iter_ptr =
+        std::make_shared<ConcactIterator>(ssts, max_tranc_id);
     iter_vec_.push_back(level_i_iter_ptr);
   }
 
@@ -57,13 +61,9 @@ LevelIterator::LevelIterator(std::shared_ptr<LSMEngine> engine, uint64_t max_tra
   }
 }
 
-BaseIterator::value_type LevelIterator::operator*() const {
-  return *current_;
-}
-BaseIterator::pointer LevelIterator::operator->() const {
-  return current_.get();
-}
-BaseIterator& LevelIterator::operator++() {
+BaseIterator::value_type LevelIterator::operator*() const { return *current_; }
+BaseIterator::pointer LevelIterator::operator->() const { return current_.get(); }
+BaseIterator &LevelIterator::operator++() {
   skip_key(current_->first);
 
   // 重新选择key最小的迭代器
@@ -88,13 +88,9 @@ bool LevelIterator::operator==(const BaseIterator &other) const {
   }
   return !other.is_valid() && !is_valid();
 }
-bool LevelIterator::operator!=(const BaseIterator &other) const {
-  return !(*this == other);
-}
+bool LevelIterator::operator!=(const BaseIterator &other) const { return !(*this == other); }
 
-IteratorType LevelIterator::get_type() const {
-  return IteratorType::LevelIterator;
-}
+IteratorType LevelIterator::get_type() const { return IteratorType::LevelIterator; }
 bool LevelIterator::is_valid() const { return !is_end(); }
 bool LevelIterator::is_end() const {
   for (auto &iter : iter_vec_) {
@@ -114,13 +110,14 @@ std::pair<size_t, std::string> LevelIterator::get_min_key_idx() const {
     if (!iter_vec_[i]->is_valid()) {
       continue;
     }
-    
+
     auto cur_key = (**iter_vec_[i]).first;
     if (min_key == "") {
       // 第一次初始化
       min_key = cur_key;
       min_idx = i;
-    } else if (cur_key.size() < min_key.size() || (cur_key.size() == min_key.size() && cur_key < min_key)) {
+    } else if (cur_key.size() < min_key.size() ||
+               (cur_key.size() == min_key.size() && cur_key < min_key)) {
       // 更新最小key和索引
       min_key = cur_key;
       min_idx = i;
@@ -151,4 +148,4 @@ void LevelIterator::update_current() const {
   current_->second = cur_kv.second;
 }
 
-} // namespace tiny_lsm
+}  // namespace tiny_lsm

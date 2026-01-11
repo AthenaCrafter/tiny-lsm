@@ -1,7 +1,5 @@
 #pragma once
 
-#include "../utils/files.h"
-#include "../wal/wal.h"
 #include <atomic>
 #include <map>
 #include <memory>
@@ -11,14 +9,12 @@
 #include <unordered_map>
 #include <vector>
 
+#include "../utils/files.h"
+#include "../wal/wal.h"
+
 namespace tiny_lsm {
 
-enum class IsolationLevel {
-  READ_UNCOMMITTED,
-  READ_COMMITTED,
-  REPEATABLE_READ,
-  SERIALIZABLE
-};
+enum class IsolationLevel { READ_UNCOMMITTED, READ_COMMITTED, REPEATABLE_READ, SERIALIZABLE };
 
 inline std::string isolation_level_to_string(const IsolationLevel &level);
 
@@ -28,9 +24,11 @@ class TranManager;
 class TranContext {
   friend class TranManager;
 
-public:
-  TranContext(uint64_t tranc_id, std::shared_ptr<LSMEngine> engine, std::shared_ptr<TranManager> tranc_manager, std::shared_ptr<WAL> wal, const enum IsolationLevel &isolation_level);
-  
+ public:
+  TranContext(uint64_t tranc_id, std::shared_ptr<LSMEngine> engine,
+              std::shared_ptr<TranManager> tranc_manager, std::shared_ptr<WAL> wal,
+              const enum IsolationLevel &isolation_level);
+
   void put(const std::string &key, const std::string &value);
   void remove(const std::string &key);
   std::optional<std::string> get(const std::string &key);
@@ -40,7 +38,7 @@ public:
 
   enum IsolationLevel get_isolation_level();
 
-public:
+ public:
   uint64_t tranc_id_;
   enum IsolationLevel isolation_level_;
 
@@ -52,7 +50,7 @@ public:
   bool isCommited = false;
   bool isAborted = false;
 
-private:
+ private:
   std::unordered_map<std::string, std::string> temp_map_;
   std::unordered_map<std::string, std::optional<std::pair<std::string, uint64_t>>> rollback_map_;
 
@@ -60,12 +58,11 @@ private:
   std::unordered_map<std::string, std::optional<std::pair<std::string, uint64_t>>> read_map_;
 };
 
-
 class TranManager : public std::enable_shared_from_this<TranManager> {
-public:
-  TranManager(const std::string& data_dir);
+ public:
+  TranManager(const std::string &data_dir);
   ~TranManager();
-  void set_engine(std::shared_ptr<LSMEngine> engine);  
+  void set_engine(std::shared_ptr<LSMEngine> engine);
   void set_wal(std::shared_ptr<WAL> wal);
 
   std::shared_ptr<TranContext> new_tranc(const IsolationLevel &isolation_level);
@@ -82,7 +79,7 @@ public:
 
   // void flusher();
 
-private:
+ private:
   std::string data_dir_;
   std::shared_ptr<LSMEngine> engine_;
   std::shared_ptr<WAL> wal_;
@@ -98,4 +95,4 @@ private:
   // std::atomic<bool> flush_thread_running_ = true;
 };
 
-} // namespace tiny_lsm
+}  // namespace tiny_lsm

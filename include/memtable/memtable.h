@@ -1,7 +1,5 @@
 #pragma once
 
-#include "../iterator/iterator.h"
-#include "../skiplist/skiplist.h"
 #include <cstddef>
 #include <functional>
 #include <iostream>
@@ -14,6 +12,9 @@
 #include <unordered_map>
 #include <utility>
 
+#include "../iterator/iterator.h"
+#include "../skiplist/skiplist.h"
+
 namespace tiny_lsm {
 
 class BlockCache;
@@ -24,26 +25,27 @@ class TranContext;
 class MemTable {
   friend class TranContext;
   friend class HeapIterator;
-private:
+
+ private:
   std::shared_ptr<SkipList> current_table_;
   std::list<std::shared_ptr<SkipList>> frozen_tables_;
   size_t frozen_bytes_;
 
-public:
+ public:
   std::shared_mutex cur_mtx_;
   std::shared_mutex frozen_mtx_;
 
-private:
+ private:
   void put_(const std::string &key, const std::string &value, uint64_t tranc_id);
   void remove_(const std::string &key, uint64_t tranc_id);
-  
+
   SkipListIterator cur_get_(const std::string &key, uint64_t tranc_id);
   SkipListIterator frozen_get_(const std::string &key, uint64_t tranc_id);
   SkipListIterator get_(const std::string &key, uint64_t tranc_id);
-  
+
   void frozen_cur_table_();
 
-public:
+ public:
   MemTable();
   ~MemTable();
 
@@ -51,13 +53,15 @@ public:
   void put_batch(const std::vector<std::pair<std::string, std::string>> &kvs, uint64_t tranc_id);
 
   SkipListIterator get(const std::string &key, uint64_t tranc_id);
-  std::vector<std::pair<std::string, std::optional<std::pair<std::string, uint64_t>>>> get_batch(const std::vector<std::string> &keys, uint64_t tranc_id);
-  
+  std::vector<std::pair<std::string, std::optional<std::pair<std::string, uint64_t>>>> get_batch(
+      const std::vector<std::string> &keys, uint64_t tranc_id);
+
   void remove(const std::string &key, uint64_t tranc_id);
   void remove_batch(const std::vector<std::string> &keys, uint64_t tranc_id);
 
   void clear();
-  std::shared_ptr<SST> flush_last(SSTBuilder &builder, std::string &sst_path, size_t sst_id, std::shared_ptr<BlockCache> block_cache);
+  std::shared_ptr<SST> flush_last(SSTBuilder &builder, std::string &sst_path, size_t sst_id,
+                                  std::shared_ptr<BlockCache> block_cache);
   void frozen_cur_table();
 
   void print_table_();
@@ -69,7 +73,7 @@ public:
   HeapIterator begin(uint64_t tranc_id);
   HeapIterator end();
   HeapIterator iters_preffix(const std::string &preffix, uint64_t tranc_id);
-  std::optional<std::pair<HeapIterator, HeapIterator>> 
-  iters_monotony_predicate(uint64_t tranc_id, std::function<int(const std::string&)> predicate);
+  std::optional<std::pair<HeapIterator, HeapIterator>> iters_monotony_predicate(
+      uint64_t tranc_id, std::function<int(const std::string &)> predicate);
 };
-} // namespace tiny_lsm
+}  // namespace tiny_lsm

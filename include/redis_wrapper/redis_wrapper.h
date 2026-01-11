@@ -1,26 +1,26 @@
 #pragma once
-#include "../lsm/engine.h"
 #include <memory>
 
+#include "../lsm/engine.h"
+
 namespace tiny_lsm {
-std::vector<std::string>
-get_fileds_from_hash_value(const std::optional<std::string> &field_list_opt);
+std::vector<std::string> get_fileds_from_hash_value(
+    const std::optional<std::string> &field_list_opt);
 
 std::string get_hash_value_from_fields(const std::vector<std::string> &fields);
 
-inline std::string get_hash_filed_key(const std::string &key,
-                                      const std::string &field);
+inline std::string get_hash_filed_key(const std::string &key, const std::string &field);
 
 inline bool is_value_hash(const std::string &key);
 
 inline std::string get_explire_key(const std::string &key);
 
 class RedisWrapper {
-private:
+ private:
   std::unique_ptr<LSM> lsm;
   std::shared_mutex redis_mtx;
 
-public:
+ public:
   RedisWrapper(const std::string &db_path);
   void clear();
   void flushall();
@@ -61,7 +61,7 @@ public:
   std::string scard(std::vector<std::string> &args);
   std::string smembers(std::vector<std::string> &args);
 
-private:
+ private:
   // ************************* Redis Command Handler *************************
   // 基础操作
   std::string redis_incr(const std::string &key);
@@ -75,9 +75,8 @@ private:
   // 哈希操作
   std::string redis_hset(const std::string &key, const std::string &field,
                          const std::string &value);
-  std::string redis_hset_batch(
-      const std::string &key,
-      std::vector<std::pair<std::string, std::string>> &field_value_pairs);
+  std::string redis_hset_batch(const std::string &key,
+                               std::vector<std::pair<std::string, std::string>> &field_value_pairs);
   std::string redis_hget(const std::string &key, const std::string &field);
   std::string redis_hdel(const std::string &key, const std::string &field);
   std::string redis_hkeys(const std::string &key);
@@ -94,16 +93,14 @@ private:
   std::string redis_zrange(std::vector<std::string> &args);
   std::string redis_zcard(const std::string &key);
   std::string redis_zscore(const std::string &key, const std::string &elem);
-  std::string redis_zincrby(const std::string &key,
-                            const std::string &increment,
+  std::string redis_zincrby(const std::string &key, const std::string &increment,
                             const std::string &elem);
   std::string redis_zrank(const std::string &key, const std::string &elem);
   // 无序集合操作
   std::string redis_sadd(std::vector<std::string> &args);
   std::string redis_srem(std::vector<std::string> &args);
-  std::string redis_sismember(const std::string &key,
-                              const std::string &member);
+  std::string redis_sismember(const std::string &key, const std::string &member);
   std::string redis_scard(const std::string &key);
   std::string redis_smembers(const std::string &key);
 };
-} // namespace tiny_lsm
+}  // namespace tiny_lsm

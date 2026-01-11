@@ -1,9 +1,11 @@
 #include "../../include/utils/mmap_file.h"
-#include <cstdint>
+
 #include <errno.h>
-#include <stdexcept>
 #include <string.h>
 #include <sys/stat.h>
+
+#include <cstdint>
+#include <stdexcept>
 #include <vector>
 
 namespace tiny_lsm {
@@ -32,8 +34,7 @@ bool MmapFile::open(const std::string &filename, bool create) {
 
   // 映射文件
   if (file_size_ > 0) {
-    mapped_data_ =
-        mmap(nullptr, file_size_, PROT_READ | PROT_WRITE, MAP_SHARED, fd_, 0);
+    mapped_data_ = mmap(nullptr, file_size_, PROT_READ | PROT_WRITE, MAP_SHARED, fd_, 0);
     if (mapped_data_ == MAP_FAILED) {
       close();
       return false;
@@ -83,8 +84,7 @@ bool MmapFile::write(size_t offset, const void *data, size_t size) {
 
   // 重新映射
   file_size_ = new_size;
-  mapped_data_ =
-      mmap(nullptr, new_size, PROT_READ | PROT_WRITE, MAP_SHARED, fd_, 0);
+  mapped_data_ = mmap(nullptr, new_size, PROT_READ | PROT_WRITE, MAP_SHARED, fd_, 0);
   if (mapped_data_ == MAP_FAILED) {
     mapped_data_ = nullptr;
     return false;
@@ -132,8 +132,7 @@ bool MmapFile::create_and_map(const std::string &path, size_t size) {
   }
 
   // 映射与文件大小相同的空间
-  mapped_data_ =
-      mmap(nullptr, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd_, 0);
+  mapped_data_ = mmap(nullptr, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd_, 0);
   if (mapped_data_ == MAP_FAILED) {
     close();
     return false;
@@ -142,4 +141,4 @@ bool MmapFile::create_and_map(const std::string &path, size_t size) {
   file_size_ = size;
   return true;
 }
-} // namespace tiny_lsm
+}  // namespace tiny_lsm

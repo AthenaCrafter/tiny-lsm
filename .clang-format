@@ -1,0 +1,11 @@
+BasedOnStyle: Google
+IndentWidth: 2
+AccessModifierOffset: -1
+ColumnLimit: 100
+AlignTrailingComments: true
+PenaltyBreakFirstLessLess: 120
+AlwaysBreakTemplateDeclarations: Yes
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterClass: false
+  AfterFunction: false

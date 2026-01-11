@@ -1,6 +1,7 @@
-#include "../include/lsm/engine.h"
 #include <iostream>
 #include <string>
+
+#include "../include/lsm/engine.h"
 
 using namespace ::tiny_lsm;
 

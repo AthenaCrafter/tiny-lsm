@@ -21,13 +21,13 @@ enum class IteratorType {
 };
 
 class BaseIterator {
-public:
+ public:
   using value_type = std::pair<std::string, std::string>;
-  using pointer = value_type*;
-  using reference = value_type&;
+  using pointer = value_type *;
+  using reference = value_type &;
 
   virtual value_type operator*() const = 0;
-  virtual BaseIterator& operator++() = 0;
+  virtual BaseIterator &operator++() = 0;
 
   virtual bool operator==(const BaseIterator &other) const = 0;
   virtual bool operator!=(const BaseIterator &other) const = 0;
@@ -60,14 +60,14 @@ bool operator==(const SearchItem &a, const SearchItem &b);
 class HeapIterator : public BaseIterator {
   friend class SstIterator;
 
-public:
+ public:
   HeapIterator();
   HeapIterator(uint64_t max_tranc_id);
   HeapIterator(std::vector<SearchItem> &item_vec, uint64_t max_tranc_id);
-  
+
   value_type operator*() const override;
   pointer operator->() const;
-  BaseIterator& operator++() override;
+  BaseIterator &operator++() override;
 
   bool operator==(const BaseIterator &other) const override;
   bool operator!=(const BaseIterator &other) const override;
@@ -78,17 +78,17 @@ public:
 
   uint64_t get_tranc_id() const override;
 
-private:
+ private:
   bool top_value_legal() const;
   void update_current() const;
   void skip_delete();
   void skip_by_tranc_id();
 
-private:
+ private:
   std::priority_queue<SearchItem, std::vector<SearchItem>, std::greater<SearchItem>> items_;
   mutable std::shared_ptr<value_type> current_{nullptr};
   // bool skip_delete_{false};
   uint64_t max_tranc_id_{0};
 };
 
-} // namespace tiny_lsm
+}  // namespace tiny_lsm

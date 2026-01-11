@@ -1,4 +1,5 @@
 #include "../../include/utils/bloom_filter.h"
+
 #include <cstring>
 #include <functional>
 #include <iostream>
@@ -7,15 +8,16 @@
 
 namespace tiny_lsm {
 
-BloomFilter::BloomFilter() {};
-BloomFilter::BloomFilter(size_t expected_elements, double false_positive_rate) : expected_elements_(expected_elements), false_positive_rate_(false_positive_rate) {
+BloomFilter::BloomFilter(){};
+BloomFilter::BloomFilter(size_t expected_elements, double false_positive_rate)
+    : expected_elements_(expected_elements), false_positive_rate_(false_positive_rate) {
   num_bits_ = (-1) * (expected_elements_ * log(false_positive_rate_)) / (log(2) * log(2));
   num_hashes_ = (num_bits_ / expected_elements_) * log(2);
   bits_.resize(num_bits_);
 }
 
 void BloomFilter::add(const std::string &key) {
-  for(size_t idx = 0; idx < num_hashes_; ++idx) {
+  for (size_t idx = 0; idx < num_hashes_; ++idx) {
     size_t put_idx = hash(key, idx) % num_bits_;
     size_t put_idx_a = put_idx / 8;
     size_t put_idx_b = (1 << (put_idx % 8));
@@ -23,11 +25,11 @@ void BloomFilter::add(const std::string &key) {
   }
 }
 bool BloomFilter::possibly_contains(const std::string &key) const {
-  for(size_t idx = 0; idx < num_hashes_; ++idx) {
+  for (size_t idx = 0; idx < num_hashes_; ++idx) {
     size_t put_idx = hash(key, idx) % num_bits_;
     size_t put_idx_a = put_idx / 8;
     size_t put_idx_b = (1 << (put_idx % 8));
-    if((bits_[put_idx_a] & put_idx_b) == 0) {
+    if ((bits_[put_idx_a] & put_idx_b) == 0) {
       return false;
     }
   }
@@ -51,7 +53,7 @@ size_t BloomFilter::hash(const std::string &key, size_t idx) const {
 }
 
 void BloomFilter::encode(std::vector<uint8_t> &data) {
-  data.resize(sizeof(size_t)*2+num_bits_);
+  data.resize(sizeof(size_t) * 2 + num_bits_);
   void *dst = data.data();
   memcpy(dst, &num_bits_, sizeof(size_t));
   dst += sizeof(size_t);
@@ -72,4 +74,4 @@ std::shared_ptr<BloomFilter> BloomFilter::decode(const std::vector<uint8_t> &dat
   memcpy(bf->bits_.data(), src, bf->num_bits_);
   return bf;
 }
-} // namespace tiny_lsm
+}  // namespace tiny_lsm

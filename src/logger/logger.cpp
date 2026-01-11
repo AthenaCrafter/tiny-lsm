@@ -11,8 +11,7 @@ void init_spdlog_file() {
   std::call_once(spdlog_init_flag, []() {
     auto max_size = 1048576 * 5;
     auto max_files = 3;
-    auto logger = spdlog::rotating_logger_mt("Toni-Lsm", "logs/tiny_lsm.log",
-                                             max_size, max_files);
+    auto logger = spdlog::rotating_logger_mt("Toni-Lsm", "logs/tiny_lsm.log", max_size, max_files);
     spdlog::set_default_logger(logger);
     spdlog::set_level(spdlog::level::debug);
 
@@ -25,4 +24,4 @@ void reset_log_level(const std::string &level) {
 
   spdlog::set_level(log_level);
 }
-} // namespace tiny_lsm
+}  // namespace tiny_lsm

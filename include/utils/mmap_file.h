@@ -1,21 +1,22 @@
 #pragma once
 
-#include <cstddef>
-#include <cstdint>
 #include <fcntl.h>
-#include <string>
 #include <sys/mman.h>
 #include <unistd.h>
+
+#include <cstddef>
+#include <cstdint>
+#include <string>
 #include <vector>
 
 namespace tiny_lsm {
 
 class MmapFile {
-private:
-  int fd_;               // 文件描述符
-  void *mapped_data_;    // 映射的内存地址
-  size_t file_size_;     // 文件大小
-  std::string filename_; // 文件名
+ private:
+  int fd_;                // 文件描述符
+  void *mapped_data_;     // 映射的内存地址
+  size_t file_size_;      // 文件大小
+  std::string filename_;  // 文件名
 
   // 获取映射的内存指针
   void *data() const { return mapped_data_; }
@@ -23,7 +24,7 @@ private:
   // 创建文件并映射到内存
   bool create_and_map(const std::string &path, size_t size);
 
-public:
+ public:
   MmapFile() : fd_(-1), mapped_data_(nullptr), file_size_(0) {}
   ~MmapFile() { close(); }
 
@@ -48,9 +49,9 @@ public:
   // 同步到磁盘
   bool sync();
 
-private:
+ private:
   // 禁止拷贝
   MmapFile(const MmapFile &) = delete;
   MmapFile &operator=(const MmapFile &) = delete;
 };
-} // namespace tiny_lsm
+}  // namespace tiny_lsm

@@ -15,14 +15,16 @@ class BlockIterator;
 
 class Block : public std::enable_shared_from_this<Block> {
   friend BlockIterator;
-private:
+
+ private:
   std::vector<uint8_t> data_;
   std::vector<uint16_t> offsets_;
   size_t capacity_;
   uint16_t last_entry_len_ = 0;
-  static constexpr uint16_t basic_entry_len_ = sizeof(uint16_t) + sizeof(uint16_t) + sizeof(uint64_t); // key_len + value_len + tranc_id_len
-  
-private:
+  static constexpr uint16_t basic_entry_len_ =
+      sizeof(uint16_t) + sizeof(uint16_t) + sizeof(uint64_t);  // key_len + value_len + tranc_id_len
+
+ private:
   struct Entry {
     std::string key;
     std::string value;
@@ -39,14 +41,15 @@ private:
 
   int adjust_idx_by_tranc_id(size_t idx, uint64_t tranc_id);
 
-public:
+ public:
   Block() = default;
   Block(size_t capacity);
 
   void clear();
   void set_capacity(size_t capacity);
 
-  bool add_entry(const std::string &key, const std::string &value, uint64_t tranc_id, bool force_write);
+  bool add_entry(const std::string &key, const std::string &value, uint64_t tranc_id,
+                 bool force_write);
   std::vector<uint8_t> encode();
   static std::shared_ptr<Block> decode(const std::vector<uint8_t> &encoded, bool with_hash = false);
 
@@ -54,7 +57,8 @@ public:
   size_t get_offset_at(size_t idx) const;
   std::optional<size_t> get_idx_binary(const std::string &key, uint64_t tranc_id);
   std::optional<std::string> get_value_binary(const std::string &key, uint64_t tranc_id);
-  std::optional<std::pair<std::string, uint64_t>> get_value_tranc_binary(const std::string &key, uint64_t tranc_id);
+  std::optional<std::pair<std::string, uint64_t>> get_value_tranc_binary(const std::string &key,
+                                                                         uint64_t tranc_id);
 
   bool is_empty() const;
   size_t size() const;
@@ -68,4 +72,4 @@ public:
   BlockIterator begin(uint64_t tranc_id = 0);
   BlockIterator end();
 };
-} // namespace tiny_lsm
+}  // namespace tiny_lsm

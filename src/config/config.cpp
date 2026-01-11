@@ -1,7 +1,9 @@
 #include "../../include/config/config.h"
-#include "spdlog/spdlog.h"
+
 #include <iostream>
 #include <toml.hpp>
+
+#include "spdlog/spdlog.h"
 
 namespace tiny_lsm {
 
@@ -10,7 +12,7 @@ void TomlConfig::setDefaultValues() {
   // lsm_tol_mem_size_limit_ = 64 * 1024 * 1024;
   // lsm_per_mem_size_limit_ = 4 * 1024 * 1024;
   // lsm_block_size_ = 32 * 1024;
-  
+
   lsm_tol_mem_size_limit_ = 256 * 1024;
   lsm_per_mem_size_limit_ = 64 * 1024;
   lsm_block_size_ = 8 * 1024;
@@ -43,13 +45,13 @@ void TomlConfig::setDefaultValues() {
 TomlConfig::TomlConfig() {
   try {
     loadFromFile("confg.toml");
-  } catch (const std::exception &err) {
+  } catch (const std::exception& err) {
     std::cerr << "Error loading configuration: " << err.what() << std::endl;
     setDefaultValues();
   }
 }
 
-bool TomlConfig::loadFromFile(const std::string &filePath) {
+bool TomlConfig::loadFromFile(const std::string& filePath) {
   // Reset to defaults before loading to ensure a clean state
   setDefaultValues();
 
@@ -88,15 +90,15 @@ bool TomlConfig::loadFromFile(const std::string &filePath) {
     // --- Load Bloom Filter ---
     auto bloom_config = config["bloom_filter"];
     bloom_filter_expected_size_ = bloom_config.at("BLOOM_FILTER_EXPECTED_SIZE").as_integer();
-    bloom_filter_expected_error_rate_ = bloom_config.at("BLOOM_FILTER_EXPECTED_ERROR_RATE").as_floating();
+    bloom_filter_expected_error_rate_ =
+        bloom_config.at("BLOOM_FILTER_EXPECTED_ERROR_RATE").as_floating();
 
     spdlog::info("Configuration loaded successfully from {}", filePath);
     return true;
 
-  } catch (const std::exception &err) {
-    std::cerr
-        << "An unexpected error occurred while loading configuration from "
-        << filePath << ": " << err.what() << std::endl;
+  } catch (const std::exception& err) {
+    std::cerr << "An unexpected error occurred while loading configuration from " << filePath
+              << ": " << err.what() << std::endl;
     return false;
   }
 }
@@ -110,7 +112,9 @@ int TomlConfig::getLsmBlockCacheCapacity() const { return lsm_block_cache_capaci
 int TomlConfig::getLsmBlockCacheK() const { return lsm_block_cache_k_; }
 
 const std::string& TomlConfig::getRedisExpireHeader() const { return redis_expire_header_; }
-const std::string& TomlConfig::getRedisHashValuePreffix() const { return redis_hash_value_preffix_; }
+const std::string& TomlConfig::getRedisHashValuePreffix() const {
+  return redis_hash_value_preffix_;
+}
 const std::string& TomlConfig::getRedisFieldPrefix() const { return redis_field_prefix_; }
 char TomlConfig::getRedisFieldSeparator() const { return redis_field_separator_; }
 char TomlConfig::getRedisListSeparator() const { return redis_list_separator_; }
@@ -119,7 +123,9 @@ int TomlConfig::getRedisSortedSetScoreLen() const { return redis_sorted_set_scor
 const std::string& TomlConfig::getRedisSetPrefix() const { return redis_set_prefix_; }
 
 int TomlConfig::getBloomFilterExpectedSize() const { return bloom_filter_expected_size_; }
-double TomlConfig::getBloomFilterExpectedErrorRate() const { return bloom_filter_expected_error_rate_; }
+double TomlConfig::getBloomFilterExpectedErrorRate() const {
+  return bloom_filter_expected_error_rate_;
+}
 
 size_t TomlConfig::getWalFileSizeLimit() const { return wal_file_size_limit_; }
 size_t TomlConfig::getWalBufferSize() const { return wal_buffer_size_; }
@@ -129,4 +135,4 @@ const TomlConfig& TomlConfig::getInstance() {
   static const TomlConfig instance;
   return instance;
 }
-} // namespace tiny_lsm
+}  // namespace tiny_lsm

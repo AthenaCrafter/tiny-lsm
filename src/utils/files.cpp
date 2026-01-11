@@ -1,4 +1,5 @@
 #include "../../include/utils/files.h"
+
 #include <cstring>
 #include <stdexcept>
 
@@ -7,8 +8,7 @@ namespace tiny_lsm {
 FileObj::FileObj() : m_file(std::make_unique<StdFile>()) {}
 FileObj::~FileObj() = default;
 
-FileObj::FileObj(FileObj &&other) noexcept
-    : m_file(std::move(other.m_file)), m_size(other.m_size) {
+FileObj::FileObj(FileObj &&other) noexcept : m_file(std::move(other.m_file)), m_size(other.m_size) {
   other.m_size = 0;
 }
 FileObj &FileObj::operator=(FileObj &&other) noexcept {
@@ -97,4 +97,4 @@ bool FileObj::append(std::vector<uint8_t> &buf) {
 }
 
 bool FileObj::sync() { return m_file->sync(); }
-} // namespace tiny_lsm
+}  // namespace tiny_lsm

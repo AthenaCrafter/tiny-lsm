@@ -1,7 +1,9 @@
 #include "../../include/skiplist/skiplist.h"
+
+#include <spdlog/spdlog.h>
+
 #include <cstdint>
 #include <iostream>
-#include <spdlog/spdlog.h>
 #include <stdexcept>
 #include <tuple>
 #include <utility>
@@ -11,23 +13,21 @@ namespace tiny_lsm {
 SkipListIterator::value_type SkipListIterator::operator*() const {
   return {current->key_, current->value_};
 }
-BaseIterator& SkipListIterator::operator++() {
-  if(current) {
+BaseIterator &SkipListIterator::operator++() {
+  if (current) {
     current = current->forward_[0];
   }
   return *this;
 }
 
 bool SkipListIterator::operator==(const BaseIterator &other) const {
-  if(other.get_type() != IteratorType::SkipListIterator) {
+  if (other.get_type() != IteratorType::SkipListIterator) {
     return false;
   }
-  const SkipListIterator &node = dynamic_cast<const SkipListIterator&>(other);
+  const SkipListIterator &node = dynamic_cast<const SkipListIterator &>(other);
   return current == node.current;
 }
-bool SkipListIterator::operator!=(const BaseIterator &other) const {
-  return !(*this == other);
-}
+bool SkipListIterator::operator!=(const BaseIterator &other) const { return !(*this == other); }
 
 IteratorType SkipListIterator::get_type() const { return IteratorType::SkipListIterator; }
 bool SkipListIterator::is_valid() const { return current && !current->key_.empty(); }
@@ -36,7 +36,6 @@ bool SkipListIterator::is_end() const { return !current; }
 std::string SkipListIterator::get_key() const { return current->key_; }
 std::string SkipListIterator::get_value() const { return current->value_; }
 uint64_t SkipListIterator::get_tranc_id() const { return current->tranc_id_; }
-
 
 SkipList::SkipList(int max_lvl) : max_level(max_lvl), current_level(1) {
   spdlog::trace("begin init construct");
@@ -48,11 +47,11 @@ SkipList::SkipList(int max_lvl) : max_level(max_lvl), current_level(1) {
 
 int SkipList::random_level() {
   int level = 0, num = dis_level(gen);
-  while(num && (num & 1)) {
+  while (num && (num & 1)) {
     num >>= 1;
     level++;
   }
-  return level >= max_level? max_level-1 : level;
+  return level >= max_level ? max_level - 1 : level;
 }
 
 void SkipList::put(const std::string &key, const std::string &value, uint64_t tranc_id) {
@@ -61,40 +60,41 @@ void SkipList::put(const std::string &key, const std::string &value, uint64_t tr
   std::shared_ptr<SkipListNode> node = nullptr, pre, cur, last = head;
   int target_level = random_level();
 
-  // you don't know whether the key exists, use update_path to record node whose pointer would be new node
-  std::vector<std::shared_ptr<SkipListNode>> update_path(max_level); // reserve max_level
+  // you don't know whether the key exists, use update_path to record node whose pointer would be
+  // new node
+  std::vector<std::shared_ptr<SkipListNode>> update_path(max_level);  // reserve max_level
 
-  for(int i = current_level-1; i >= 0; --i) {
+  for (int i = current_level - 1; i >= 0; --i) {
     pre = last;
     cur = last->forward_[i];
 
-    while(cur && key > cur->key_) {
+    while (cur && key > cur->key_) {
       pre = cur;
       cur = cur->forward_[i];
     }
-    
+
     last = pre;
     update_path[i] = pre;
   }
 
-  node = std::make_shared<SkipListNode>(key, value, target_level+1, tranc_id);
+  node = std::make_shared<SkipListNode>(key, value, target_level + 1, tranc_id);
 
   // target level more than current level
-  if(target_level >= current_level) {
-    for(int i = target_level; i >= current_level; --i) {
+  if (target_level >= current_level) {
+    for (int i = target_level; i >= current_level; --i) {
       update_path[i] = head;
     }
     current_level = target_level + 1;
   }
 
   // insert point field
-  for(int i = target_level; i >= 0; --i) {
+  for (int i = target_level; i >= 0; --i) {
     pre = update_path[i];
     cur = pre->forward_[i];
 
     pre->forward_[i] = node;
-    node->backward_[i] = pre; // skiplistnode构造函数backward_未初始化，数组访问越界
-    if(cur) {
+    node->backward_[i] = pre;  // skiplistnode构造函数backward_未初始化，数组访问越界
+    if (cur) {
       cur->backward_[i] = node;
       node->forward_[i] = cur;
     }
@@ -105,17 +105,18 @@ SkipListIterator SkipList::get(const std::string &key, uint64_t tranc_id) {
   spdlog::trace("SkipList--get({})", key);
 
   std::shared_ptr<SkipListNode> last = head, pre, cur;
-  for(int i = current_level-1; i >= 0; --i) {
+  for (int i = current_level - 1; i >= 0; --i) {
     pre = last;
     cur = last->forward_[i];
-    while(cur && (key > cur->key_ || (key == cur->key_ && tranc_id > 0 && tranc_id < cur->tranc_id_))) {
+    while (cur &&
+           (key > cur->key_ || (key == cur->key_ && tranc_id > 0 && tranc_id < cur->tranc_id_))) {
       pre = cur;
       cur = cur->forward_[i];
     }
     last = pre;
   }
-  if(cur && key == cur->key_) {
-    if(tranc_id == 0 || tranc_id >= cur->tranc_id_) {
+  if (cur && key == cur->key_) {
+    if (tranc_id == 0 || tranc_id >= cur->tranc_id_) {
       return SkipListIterator{cur};
     }
   }
@@ -126,18 +127,18 @@ void SkipList::remove(const std::string &key) {
   std::weak_ptr<SkipListNode> pre, last = head;
   int target_level = -1;
 
-  for(int i = current_level-1; i >= 0; --i) {
+  for (int i = current_level - 1; i >= 0; --i) {
     pre = last;
     if (auto shared_last = last.lock()) {
       cur = shared_last->forward_[i];
     }
 
-    while(cur && key > cur->key_) {
+    while (cur && key > cur->key_) {
       pre = cur;
       cur = cur->forward_[i];
     }
 
-    if(cur && key == cur->key_) {
+    if (cur && key == cur->key_) {
       target = cur;
       target_level = i;
       break;
@@ -145,18 +146,18 @@ void SkipList::remove(const std::string &key) {
     last = pre;
   }
 
-  if(target_level != -1) {
+  if (target_level != -1) {
     size_bytes -= (target->key_.length() + target->value_.length() + sizeof(uint64_t));
 
-    for(int i = target_level; i >= 0; --i) {
+    for (int i = target_level; i >= 0; --i) {
       pre = target->backward_[i];
       nxt = target->forward_[i];
 
-      if(auto shared_pre = pre.lock()) {
+      if (auto shared_pre = pre.lock()) {
         shared_pre->forward_[i] = nxt;
       }
 
-      if(nxt) {
+      if (nxt) {
         nxt->backward_[i] = pre;
       }
     }
@@ -166,15 +167,15 @@ void SkipList::remove(const std::string &key) {
 
     // use i = target_level, randominsertremove test failed
     // some level below target_level whose head node's nxt pointer maybe nullptr
-    int i = current_level-1;  
+    int i = current_level - 1;
     // int i = target_level;
-    while(i > 0) {
-      if(head->forward_[i]) {
+    while (i > 0) {
+      if (head->forward_[i]) {
         break;
       }
       --i;
     }
-    current_level = i+1;
+    current_level = i + 1;
   }
 }
 
@@ -208,19 +209,17 @@ SkipListIterator SkipList::begin() {
   // return SkipListIterator(head->forward[0], rw_mutex);
   return SkipListIterator(head->forward_[0]);
 }
-SkipListIterator SkipList::end() {
-  return SkipListIterator();
-}
+SkipListIterator SkipList::end() { return SkipListIterator(); }
 
 SkipListIterator SkipList::begin_preffix(const std::string &preffix) {
   std::shared_ptr<SkipListNode> pre, cur, last = head;
 
-  for(int i = current_level-1; i >= 0; --i) {
+  for (int i = current_level - 1; i >= 0; --i) {
     pre = last;
     cur = last->forward_[i];
 
     // prefix > cur jump, let node left to cur is less than prefix
-    while(cur && cur->key_.compare(0, preffix.size(), preffix) < 0) { 
+    while (cur && cur->key_.compare(0, preffix.size(), preffix) < 0) {
       pre = cur;
       cur = cur->forward_[i];
     }
@@ -232,12 +231,12 @@ SkipListIterator SkipList::begin_preffix(const std::string &preffix) {
 SkipListIterator SkipList::end_preffix(const std::string &preffix) {
   std::shared_ptr<SkipListNode> pre, cur, last = head;
 
-  for(int i = current_level-1; i >= 0; --i) {
+  for (int i = current_level - 1; i >= 0; --i) {
     pre = last;
     cur = last->forward_[i];
 
     // prefix >= cur jump, let node left to cur is less and equal to prefix
-    while(cur && cur->key_.compare(0, preffix.size(), preffix) <= 0) {
+    while (cur && cur->key_.compare(0, preffix.size(), preffix) <= 0) {
       pre = cur;
       cur = cur->forward_[i];
     }
@@ -248,33 +247,33 @@ SkipListIterator SkipList::end_preffix(const std::string &preffix) {
   return SkipListIterator{cur};
 }
 
-std::optional<std::pair<SkipListIterator, SkipListIterator>>
-SkipList::iters_monotony_predicate(std::function<int(const std::string &)> predicate) {
+std::optional<std::pair<SkipListIterator, SkipListIterator>> SkipList::iters_monotony_predicate(
+    std::function<int(const std::string &)> predicate) {
   std::shared_ptr<SkipListNode> target, pre, cur, last = head;
   SkipListIterator begin, end;
 
-  for(int i = current_level-1; i >= 0; --i) {
+  for (int i = current_level - 1; i >= 0; --i) {
     pre = last;
     cur = last->forward_[i];
 
-    while(cur && predicate(cur->key_) == 1) {
+    while (cur && predicate(cur->key_) == 1) {
       pre = cur;
       cur = cur->forward_[i];
     }
 
     last = pre;
   }
-  
-  if(!cur) {
+
+  if (!cur) {
     return std::nullopt;
   }
   begin = SkipListIterator{cur};
 
   last = head;
-  for(int i = current_level-1; i >= 0; --i) {
+  for (int i = current_level - 1; i >= 0; --i) {
     pre = last;
     cur = last->forward_[i];
-    while(cur && predicate(cur->key_) >= 0) { // 1 or 0
+    while (cur && predicate(cur->key_) >= 0) {  // 1 or 0
       pre = cur;
       cur = cur->forward_[i];
     }
@@ -290,7 +289,7 @@ void SkipList::print_skiplist() {
     std::cout << "Level " << level << ": ";
     auto current = head->forward_[level];
     while (current) {
-      std::cout << current->key_ << "[" <<  current->value_ << "]";
+      std::cout << current->key_ << "[" << current->value_ << "]";
       current = current->forward_[level];
       if (current) {
         std::cout << " -> ";
@@ -300,4 +299,4 @@ void SkipList::print_skiplist() {
   }
   std::cout << std::endl;
 }
-} // namespace tiny_lsm
+}  // namespace tiny_lsm

@@ -8,11 +8,11 @@
 
 namespace tiny_lsm {
 class StdFile {
-private:
+ private:
   std::fstream file_;
   std::filesystem::path filename_;
 
-public:
+ public:
   StdFile() {}
   ~StdFile() {
     if (file_.is_open()) {
@@ -31,4 +31,4 @@ public:
   bool sync();
   bool remove();
 };
-} // namespace tiny_lsm
+}  // namespace tiny_lsm

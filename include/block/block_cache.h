@@ -1,14 +1,16 @@
 #pragma once
 
-#include "block.h"
+#include <sys/types.h>
+
 #include <cstdint>
 #include <list>
 #include <memory>
 #include <mutex>
-#include <sys/types.h>
 #include <unordered_map>
 #include <utility>
 #include <vector>
+
+#include "block.h"
 
 namespace tiny_lsm {
 
@@ -36,7 +38,7 @@ struct pair_equal {
 };
 
 class BlockCache {
-public:
+ public:
   BlockCache(size_t capacity, size_t k);
   ~BlockCache() = default;
 
@@ -46,7 +48,7 @@ public:
 
   double hit_rate() const;
 
-private:
+ private:
   size_t capacity_;
   size_t k_;
   mutable std::mutex mutex_;
@@ -54,11 +56,12 @@ private:
   std::list<CacheItem> cache_list_greater_k;
   std::list<CacheItem> cache_list_less_k;
 
-  std::unordered_map<std::pair<int, int>, std::list<CacheItem>::iterator, pair_hash, pair_equal> cache_map_;
+  std::unordered_map<std::pair<int, int>, std::list<CacheItem>::iterator, pair_hash, pair_equal>
+      cache_map_;
 
   void update_access_count(std::list<CacheItem>::iterator it);
 
   mutable size_t total_requests_ = 0;
   mutable size_t hit_requests_ = 0;
 };
-} // namespace tiny_lsm
+}  // namespace tiny_lsm

@@ -1,21 +1,22 @@
 #pragma once
 
-#include "mmap_file.h"
-#include "std_file.h"
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
 
+#include "mmap_file.h"
+#include "std_file.h"
+
 namespace tiny_lsm {
 
 class FileObj {
-private:
+ private:
   std::unique_ptr<StdFile> m_file;
   size_t m_size;
 
-public:
+ public:
   FileObj();
   ~FileObj();
 
@@ -31,7 +32,7 @@ public:
   void del_file();
 
   static FileObj open(const std::string &path, bool create);
-  
+
   std::vector<uint8_t> read_to_slice(size_t offset, size_t length);
   uint8_t read_uint8(size_t offset);
   uint16_t read_uint16(size_t offset);
@@ -44,4 +45,4 @@ public:
 
   bool sync();
 };
-} // namespace tiny_lsm
+}  // namespace tiny_lsm

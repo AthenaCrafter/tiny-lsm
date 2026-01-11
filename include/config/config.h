@@ -9,7 +9,7 @@
 namespace tiny_lsm {
 
 class TomlConfig {
-private:
+ private:
   // --- LSM Core ---
   long long lsm_tol_mem_size_limit_;
   long long lsm_per_mem_size_limit_;
@@ -39,7 +39,7 @@ private:
   size_t wal_buffer_size_ = 16;
   uint64_t wal_clean_interval_ = 1;
 
-private:
+ private:
   void setDefaultValues();
   TomlConfig();
 
@@ -47,7 +47,7 @@ private:
   // Returns true on success, false on failure (e.g., file not found, parse error)
   bool loadFromFile(const std::string& filePath);
 
-public:
+ public:
   static const TomlConfig& getInstance();
 
   long long getLsmPerMemSizeLimit() const;
@@ -74,4 +74,4 @@ public:
   size_t getWalBufferSize() const;
   uint64_t getWalCleanInterval() const;
 };
-} // namespace tiny_lsm
+}  // namespace tiny_lsm

@@ -1,4 +1,5 @@
 #include "../../include/wal/record.h"
+
 #include <cstddef>
 #include <cstring>
 
@@ -35,7 +36,7 @@ Record Record::deleteRecord(uint64_t tranc_id, const std::string &key) {
 }
 Record Record::putRecord(uint64_t tranc_id, const std::string &key, const std::string &value) {
   Record record;
-  record.record_len_ = basic_record_len + 2*sizeof(uint16_t) + key.length() + value.length();
+  record.record_len_ = basic_record_len + 2 * sizeof(uint16_t) + key.length() + value.length();
   record.tranc_id_ = tranc_id;
   record.operation_type_ = OperationType::PUT;
   record.key_ = key;
@@ -46,7 +47,7 @@ Record Record::putRecord(uint64_t tranc_id, const std::string &key, const std::s
 std::vector<uint8_t> Record::encode() const {
   std::vector<uint8_t> data;
   data.resize(record_len_);
-  void* dst = data.data();
+  void *dst = data.data();
 
   // record_len (16bit)
   memcpy(dst, &record_len_, sizeof(uint16_t));
@@ -62,7 +63,7 @@ std::vector<uint8_t> Record::encode() const {
   dst += sizeof(uint8_t);
 
   // key
-  if(operation_type_ == OperationType::DELETE || operation_type_ == OperationType::PUT) {
+  if (operation_type_ == OperationType::DELETE || operation_type_ == OperationType::PUT) {
     uint16_t key_len = key_.length();
     memcpy(dst, &key_len, sizeof(uint16_t));
     dst += sizeof(uint16_t);
@@ -71,7 +72,7 @@ std::vector<uint8_t> Record::encode() const {
   }
 
   // value
-  if(operation_type_ == OperationType::PUT)  {
+  if (operation_type_ == OperationType::PUT) {
     uint16_t value_len = value_.length();
     memcpy(dst, &value_len, sizeof(uint16_t));
     dst += sizeof(uint16_t);
@@ -84,11 +85,11 @@ std::vector<Record> Record::decode(const std::vector<uint8_t> &data) {
   std::vector<Record> result;
 
   size_t idx = 0;
-  void* src = (void*)data.data();
+  void *src = (void *)data.data();
   uint16_t key_len = 0, value_len = 0;
   uint8_t op_num = 0;
 
-  while(idx < data.size()) {
+  while (idx < data.size()) {
     Record record;
 
     // record_len
@@ -106,18 +107,19 @@ std::vector<Record> Record::decode(const std::vector<uint8_t> &data) {
     record.operation_type_ = static_cast<OperationType>(op_num);
 
     // key
-    if(record.operation_type_ == OperationType::PUT || record.operation_type_ == OperationType::DELETE) {
+    if (record.operation_type_ == OperationType::PUT ||
+        record.operation_type_ == OperationType::DELETE) {
       memcpy(&key_len, src, sizeof(uint16_t));
       src += sizeof(uint16_t);
-      record.key_.assign(reinterpret_cast<const char*>(src), key_len);
+      record.key_.assign(reinterpret_cast<const char *>(src), key_len);
       src += key_len;
     }
-    
+
     // value
-    if(record.operation_type_ == OperationType::PUT) {
+    if (record.operation_type_ == OperationType::PUT) {
       memcpy(&value_len, src, sizeof(uint16_t));
       src += sizeof(uint16_t);
-      record.value_.assign(reinterpret_cast<const char*>(src), value_len);
+      record.value_.assign(reinterpret_cast<const char *>(src), value_len);
       src += value_len;
     }
 
@@ -128,19 +130,17 @@ std::vector<Record> Record::decode(const std::vector<uint8_t> &data) {
 
 void Record::print() const {
   std::cout << "Record: tranc_id=" << tranc_id_
-            << ", operation_type=" << static_cast<int>(operation_type_)
-            << ", key=" << key_ << ", value=" << value_ << std::endl;
+            << ", operation_type=" << static_cast<int>(operation_type_) << ", key=" << key_
+            << ", value=" << value_ << std::endl;
 }
 
 bool Record::operator==(const Record &other) const {
-  if (tranc_id_ != other.tranc_id_ ||
-      operation_type_ != other.operation_type_) {
+  if (tranc_id_ != other.tranc_id_ || operation_type_ != other.operation_type_) {
     return false;
   }
 
   // 不需要 key 和 value 比较的情况
-  if (operation_type_ == OperationType::CREATE ||
-      operation_type_ == OperationType::COMMIT ||
+  if (operation_type_ == OperationType::CREATE || operation_type_ == OperationType::COMMIT ||
       operation_type_ == OperationType::ROLLBACK) {
     return true;
   }
@@ -154,4 +154,4 @@ bool Record::operator==(const Record &other) const {
   return key_ == other.key_ && value_ == other.value_;
 }
 bool Record::operator!=(const Record &other) const { return !(*this == other); }
-} // namespace tiny_lsm
+}  // namespace tiny_lsm

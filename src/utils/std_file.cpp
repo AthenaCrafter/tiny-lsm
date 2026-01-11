@@ -6,8 +6,7 @@ bool StdFile::open(const std::string &filename, bool create) {
   filename_ = filename;
 
   if (create) {
-    file_.open(filename, std::ios::in | std::ios::out | std::ios::binary |
-                             std::ios::trunc);
+    file_.open(filename, std::ios::in | std::ios::out | std::ios::binary | std::ios::trunc);
   } else {
     file_.open(filename, std::ios::in | std::ios::out | std::ios::binary);
   }
@@ -63,4 +62,4 @@ bool StdFile::sync() {
 }
 
 bool StdFile::remove() { return std::remove(filename_.c_str()) == 0; }
-} // namespace tiny_lsm
+}  // namespace tiny_lsm

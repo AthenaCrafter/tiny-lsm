@@ -1,26 +1,27 @@
 #pragma once
 
+#include <memory>
+
 #include "../iterator/iterator.h"
 #include "../sst/sst_iterator.h"
-
-#include <memory>
 
 namespace tiny_lsm {
 
 class TwoMergeIterator : public BaseIterator {
-private:
+ private:
   std::shared_ptr<BaseIterator> it_a;
   std::shared_ptr<BaseIterator> it_b;
-  uint64_t max_tranc_id_ {0};
+  uint64_t max_tranc_id_{0};
   mutable std::shared_ptr<value_type> current;
 
-public:
+ public:
   TwoMergeIterator();
-  TwoMergeIterator(std::shared_ptr<BaseIterator> it_a, std::shared_ptr<BaseIterator> it_b, uint64_t max_tranc_id);
+  TwoMergeIterator(std::shared_ptr<BaseIterator> it_a, std::shared_ptr<BaseIterator> it_b,
+                   uint64_t max_tranc_id);
 
   value_type operator*() const override;
   pointer operator->() const;
-  BaseIterator& operator++() override;
+  BaseIterator &operator++() override;
 
   bool operator==(const BaseIterator &other) const override;
   bool operator!=(const BaseIterator &other) const override;
@@ -35,7 +36,7 @@ public:
   void skip_it_b();
   bool choose_it_a();
 
-private:
+ private:
   void update_current();
 };
-} // namespace tiny_lsm
+}  // namespace tiny_lsm

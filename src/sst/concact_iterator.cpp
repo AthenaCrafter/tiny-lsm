@@ -7,7 +7,7 @@ ConcactIterator::ConcactIterator(std::vector<std::shared_ptr<SST>> ssts, uint64_
   if (!this->ssts.empty()) {
     cur_iter = ssts[0]->begin(max_tranc_id_);
   }
-  current = std::make_shared<std::pair<std::string,std::string>>("","");
+  current = std::make_shared<std::pair<std::string, std::string>>("", "");
 }
 
 std::string ConcactIterator::key() const { return cur_iter.key(); }
@@ -21,12 +21,12 @@ ConcactIterator::pointer ConcactIterator::operator->() const {
   update_current();
   return current.get();
 }
-BaseIterator& ConcactIterator::operator++() {
-  if(cur_iter.is_valid() && !cur_iter.is_end()) {
+BaseIterator &ConcactIterator::operator++() {
+  if (cur_iter.is_valid() && !cur_iter.is_end()) {
     ++cur_iter;
   } else {
     cur_idx++;
-    if(cur_idx < ssts.size()) {
+    if (cur_idx < ssts.size()) {
       cur_iter = ssts[cur_idx]->begin(max_tranc_id_);
     }
   }
@@ -35,19 +35,17 @@ BaseIterator& ConcactIterator::operator++() {
 }
 
 bool ConcactIterator::operator==(const BaseIterator &other) const {
-  if(other.get_type() != IteratorType::ConcactIterator) {
+  if (other.get_type() != IteratorType::ConcactIterator) {
     return false;
   }
-  const ConcactIterator &concact_other = dynamic_cast<const ConcactIterator&>(other);
+  const ConcactIterator &concact_other = dynamic_cast<const ConcactIterator &>(other);
   return this->cur_iter == concact_other.cur_iter;
 }
-bool ConcactIterator::operator!=(const BaseIterator &other) const {
-  return !(*this == other);
-}
+bool ConcactIterator::operator!=(const BaseIterator &other) const { return !(*this == other); }
 
 IteratorType ConcactIterator::get_type() const { return IteratorType::ConcactIterator; }
 bool ConcactIterator::is_valid() const { return !cur_iter.is_end() && cur_iter.is_valid(); }
-bool ConcactIterator::is_end() const { return cur_idx >= ssts.size() && cur_iter.is_end() ; }
+bool ConcactIterator::is_end() const { return cur_idx >= ssts.size() && cur_iter.is_end(); }
 
 void ConcactIterator::update_current() const {
   current->first = cur_iter->first;
@@ -55,4 +53,4 @@ void ConcactIterator::update_current() const {
 }
 
 uint64_t ConcactIterator::get_tranc_id() const { return max_tranc_id_; }
-} // namespace tiny_lsm
+}  // namespace tiny_lsm

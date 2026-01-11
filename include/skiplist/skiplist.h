@@ -1,5 +1,6 @@
 #pragma once
-#include "../iterator/iterator.h"
+#include <sys/types.h>
+
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -9,10 +10,11 @@
 #include <random>
 #include <shared_mutex>
 #include <string>
-#include <sys/types.h>
 #include <tuple>
 #include <utility>
 #include <vector>
+
+#include "../iterator/iterator.h"
 
 namespace tiny_lsm {
 
@@ -22,10 +24,14 @@ struct SkipListNode {
   uint64_t tranc_id_;
   std::vector<std::shared_ptr<SkipListNode>> forward_;
   std::vector<std::weak_ptr<SkipListNode>> backward_;
-  
+
   SkipListNode(const std::string &k, const std::string &v, int level, uint64_t tranc_id)
-      : key_(k), value_(v), forward_(level, nullptr), backward_(level, std::weak_ptr<SkipListNode>()), tranc_id_(tranc_id) {}
-  
+      : key_(k),
+        value_(v),
+        forward_(level, nullptr),
+        backward_(level, std::weak_ptr<SkipListNode>()),
+        tranc_id_(tranc_id) {}
+
   void set_backward(int level, std::shared_ptr<SkipListNode> node) {
     backward_[level] = std::weak_ptr<SkipListNode>(node);
   }
@@ -51,18 +57,20 @@ struct SkipListNode {
 };
 
 class SkipListIterator : public BaseIterator {
-private:
+ private:
   std::shared_ptr<SkipListNode> current{nullptr};
-  std::shared_ptr<std::shared_lock<std::shared_mutex>> lock{nullptr}; // 持有读锁, 整个迭代器有效期间都持有读锁
-  
-public:
+  std::shared_ptr<std::shared_lock<std::shared_mutex>> lock{
+      nullptr};  // 持有读锁, 整个迭代器有效期间都持有读锁
+
+ public:
   SkipListIterator() = default;
   SkipListIterator(std::shared_ptr<SkipListNode> node) : current(node), lock(nullptr) {}
-  // SkipListIterator(std::shared_ptr<SkipListNode> node, std::shared_mutex &mutex): current(node), lock(std::make_shared<std::shared_lock<std::shared_mutex>>(mutex)) {}
+  // SkipListIterator(std::shared_ptr<SkipListNode> node, std::shared_mutex &mutex): current(node),
+  // lock(std::make_shared<std::shared_lock<std::shared_mutex>>(mutex)) {}
 
   value_type operator*() const override;
-  BaseIterator& operator++() override;
-  
+  BaseIterator &operator++() override;
+
   bool operator==(const BaseIterator &other) const override;
   bool operator!=(const BaseIterator &other) const override;
 
@@ -76,21 +84,22 @@ public:
 };
 
 class SkipList {
-private:
+ private:
   std::shared_ptr<SkipListNode> head;
   int max_level;
   int current_level;
   size_t size_bytes = 0;
-  // std::shared_mutex rw_mutex; // This lock appears to be redundant and can be controlled at upper level
+  // std::shared_mutex rw_mutex; // This lock appears to be redundant and can be controlled at upper
+  // level
 
   std::uniform_int_distribution<> dis_01;
   std::uniform_int_distribution<> dis_level;
   std::mt19937 gen;
 
-private:
+ private:
   int random_level();
 
-public:
+ public:
   SkipList(int max_lvl = 16);
   ~SkipList() {
     // 析构函数需要确保没有其他线程访问
@@ -113,9 +122,9 @@ public:
   SkipListIterator end();
   SkipListIterator end_preffix(const std::string &preffix);
 
-  std::optional<std::pair<SkipListIterator, SkipListIterator>>
-  iters_monotony_predicate(std::function<int(const std::string &)> predicate);
+  std::optional<std::pair<SkipListIterator, SkipListIterator>> iters_monotony_predicate(
+      std::function<int(const std::string &)> predicate);
 
   void print_skiplist();
 };
-} // namespace tiny_lsm
+}  // namespace tiny_lsm

@@ -1,7 +1,8 @@
-#include "../include/lsm/engine.h"
-#include "../include/lsm/level_iterator.h"
 #include <iostream>
 #include <string>
+
+#include "../include/lsm/engine.h"
+#include "../include/lsm/level_iterator.h"
 
 using namespace ::tiny_lsm;
 
